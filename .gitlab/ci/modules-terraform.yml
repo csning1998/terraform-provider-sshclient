@@ -1,0 +1,9 @@
+---
+# Isolates module publication pipelines by module_name to prevent job name collisions.
+include:
+  - component: $CI_SERVER_FQDN/csning1998/gitlab-ci-with-code-reviewer/iac-terraform-module@1.6.2
+    inputs:
+      module_dir: "${CI_PROJECT_DIR}/terraform/modules/ssh-host-bootstrap"
+      module_name: "ssh-host-bootstrap"
+      module_system: "gitlab"
+      tag_prefix: "ssh-host-bootstrap-"

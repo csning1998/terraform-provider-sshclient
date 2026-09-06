@@ -19,6 +19,7 @@ terraform {
 }
 
 provider "gitlab" {
-  # Authenticates via the GITLAB_TOKEN environment variable. Tokens scoped exclusively to read_api (such as local._gl_creds)
-  # SHALL NOT be used due to insufficient write permissions for gitlab_project and gitlab_branch_protection resources.
+  # Authenticates via the GITLAB_TOKEN environment variable. A token scoped exclusively to
+  # read_api, such as local._gl_creds, MUST NOT be used here because gitlab_project and
+  # gitlab_branch_protection require write permissions.
 }

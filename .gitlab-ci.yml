@@ -5,6 +5,7 @@ include:
       reviewer_image: $CI_REGISTRY/csning1998/gitlab-ci-with-code-reviewer/reviewer:1.6.2
       claude_model: claude-opus-5
       enable_sonarqube: true
+      sonar_go_coverage_path: coverage.out
   - component: $CI_SERVER_FQDN/csning1998/gitlab-ci-with-code-reviewer/iac-terraform@1.6.2
     inputs:
       # CKV_GLB_1, CKV_GLB_3, CKV_GLB_4: require GitLab Premium/Ultimate merge request approval and push rules.
@@ -15,9 +16,18 @@ include:
       ansible_globs: ["ansible/**/*", "ansible.cfg"]
   - component: $CI_SERVER_FQDN/csning1998/gitlab-ci-with-code-reviewer/lang-go@1.6.2
     inputs:
-      go_dir: '.'
-      go_fmt_path: '.'
-      go_globs: ["cmd/**/*.go", "internal/**/*.go", "go.mod", "go.sum"]
+      go_dir: "."
+      go_fmt_path: "."
+      golangci_config: ".gitlab/golangci.yml"
+      go_globs:
+        [
+          "cmd/**/*.go",
+          "internal/**/*.go",
+          "sshops/**/*.go",
+          "go.mod",
+          "go.sum",
+        ]
   - component: $CI_SERVER_FQDN/csning1998/gitlab-ci-with-code-reviewer/auto-tag@1.6.2
     inputs:
       reviewer_image: $CI_REGISTRY/csning1998/gitlab-ci-with-code-reviewer/reviewer:1.6.2
+  - local: .gitlab/ci/modules-terraform.yml

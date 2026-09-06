@@ -37,8 +37,8 @@ locals {
     GEMINI_API_KEY = var.gemini_api_key
   }
 
-  # for_each cannot accept a sensitive value; nonsensitive() strips the mark from the
-  # presence check only, the actual value stays sensitive via the provider's own schema.
+  # Since for_each cannot accept a sensitive value, nonsensitive() strips the mark for the
+  # presence check only. The actual value is kept sensitive by the schema of the provider.
   review_api_key_enabled = nonsensitive({
     for k, v in local.review_api_key_values : k => true if v != ""
   })

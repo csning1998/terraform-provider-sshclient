@@ -64,6 +64,7 @@ ollama_data/
 
 # Golang
 /terraform-provider-sshclient
+/bin/
 
 # IDEs
 .vscode
@@ -87,3 +88,5 @@ commit-message.md
 merge-request.md
 note.md
 *.bak
+coverage.out
+remediation-plan.md
