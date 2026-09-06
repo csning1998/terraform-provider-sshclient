@@ -34,7 +34,7 @@ func validateNoLineBreak(kind, value string) error {
 
 // validateHome rejects an empty home directory. os.UserHomeDir() returns "" with a nil error
 // when $HOME is itself the empty string, silently resolving filepath.Join("", ".ssh") to the
-// relative path ".ssh" in the caller's working directory instead of failing.
+// relative path ".ssh" in the working directory of the caller instead of failing.
 func validateHome(home string) error {
 	if home == "" {
 		return fmt.Errorf("sshops: home directory must not be empty")
@@ -44,7 +44,7 @@ func validateHome(home string) error {
 
 // splitConfigLines splits content on "\n", each chunk retaining its own original terminator
 // ("\n" or "\r\n") verbatim, except a possible final chunk with no trailing newline. A subset
-// of the chunks concatenated unmodified reproduces those lines' original bytes exactly.
+// of the chunks concatenated unmodified reproduces the original bytes of those lines exactly.
 func splitConfigLines(content string) []string {
 	var lines []string
 	start := 0
@@ -85,8 +85,8 @@ type refCountedMutex struct {
 }
 
 // pathLocks serializes concurrent writers targeting one file path within this process.
-// pathLocksMu guards pathLocks' membership and every refCountedMutex's refs field as one
-// unit, keeping a reference always counted before its entry could be deleted.
+// pathLocksMu guards the membership of pathLocks and the refs field of every refCountedMutex
+// as one unit, keeping a reference always counted before its entry could be deleted.
 var pathLocks sync.Map
 var pathLocksMu sync.Mutex
 
@@ -117,7 +117,7 @@ func lockForPath(path string) func() {
 
 // atomicWriteFile replaces path with data through a temporary file and os.Rename. A reader
 // never observes a partially written file. A symlink at path is written through to its
-// destination, confined to the home directory. See confineToHome for the confinement's limits.
+// destination, confined to the home directory. See confineToHome for the limits of that confinement.
 func atomicWriteFile(home, path string, data []byte, defaultMode os.FileMode) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -184,8 +184,8 @@ func atomicWriteFile(home, path string, data []byte, defaultMode os.FileMode) er
 var configMu sync.Mutex
 
 // withConfigLock runs fn while holding exclusive access to home/.ssh/config, covering both
-// Terraform's parallel resource graph walk and a second terraform process applying a
-// different layer against the same home directory.
+// the parallel resource graph walk inside one Terraform apply and a second terraform process
+// applying a different layer against the same home directory.
 func withConfigLock(home string, fn func() error) error {
 	configMu.Lock()
 	defer configMu.Unlock()

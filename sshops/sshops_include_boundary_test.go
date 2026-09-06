@@ -59,7 +59,7 @@ func TestRemoveSSHIncludeDirectiveRejectsNewlineInIncludePath(t *testing.T) {
 	}
 }
 
-// A path that is a prefix of another MUST NOT be matched when removing the longer one.
+// A path which is a prefix of another MUST NOT be matched when removing the longer one.
 func TestRemoveSSHIncludeDirectiveDoesNotMatchPrefixPaths(t *testing.T) {
 	home := t.TempDir()
 	shortPath := "/home/operator/.ssh/ssh_cluster"
@@ -85,8 +85,8 @@ func TestRemoveSSHIncludeDirectiveDoesNotMatchPrefixPaths(t *testing.T) {
 	}
 }
 
-// Removing the last directive MUST leave the operator's file in place rather than deleting a
-// file which the provider did not create.
+// Removing the last directive MUST leave the file of the operator in place rather than
+// deleting a file which the provider did not create.
 func TestRemoveSSHIncludeDirectiveKeepsTheFileWhenEmptied(t *testing.T) {
 	home := t.TempDir()
 	includePath := "/home/operator/.ssh/ssh_cluster"
@@ -146,7 +146,7 @@ func TestAddSSHIncludeDirectiveCreatesSSHDirectoryWithOwnerOnlyMode(t *testing.T
 	assertMode(t, filepath.Join(home, ".ssh"), 0o700)
 }
 
-// Removing a line MUST NOT alter the surviving line's own terminator. A file mixing CRLF and
+// Removing a line MUST NOT alter the terminator on the surviving line. A file mixing CRLF and
 // bare-LF endings exposes the defect when the removed directive was the last line. The
 // surviving "\r\n" truncates to a dangling "\r" which the original file never contained.
 func TestRemoveSSHIncludeDirectivePreservesSurvivingLineTerminators(t *testing.T) {

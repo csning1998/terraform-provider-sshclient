@@ -12,7 +12,7 @@ import (
 
 // A reader observing a file mid-write, absent atomic replacement, sees either nothing, a
 // partial prefix, or a mix of two versions. These assertions confirm atomicWriteFile itself
-// prevents a torn read for the writers below, none of which share withConfigLock's serialisation.
+// prevents a torn read for the writers below, none of which share the serialisation which withConfigLock provides.
 
 // A concurrent reader never observes a torn read of known_hosts_<name> written by
 // ScanKnownHosts within one process.

@@ -13,7 +13,7 @@ import (
 )
 
 // stateFor materialises a tfsdk.State holding model, the only mechanism available for driving
-// a resource's Read without a live Terraform process.
+// the Read method of a resource without a live Terraform process.
 func stateFor(t *testing.T, r resource.Resource, model any) tfsdk.State {
 	t.Helper()
 	ctx := context.Background()

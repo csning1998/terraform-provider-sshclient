@@ -45,8 +45,7 @@ func KeyExists(privateKeyPath string) bool {
 
 // GenerateKey creates a new keypair of the given algorithm ("ed25519" or "rsa", defaulting
 // to "ed25519" when empty) at home/.ssh/<keyName>. A failure writing the public half also
-// removes the private half since a private key can never be recovered from its public half
-// alone.
+// removes the private half, because no private key can recover its own public half.
 func GenerateKey(home, keyName, algorithm string, overwrite bool, out Logger) (privateKeyPath string, err error) {
 	if err := validateHome(home); err != nil {
 		return "", err
@@ -96,7 +95,7 @@ func GenerateKey(home, keyName, algorithm string, overwrite bool, out Logger) (p
 
 // IdentityKeyAlgorithm inspects the OpenSSH public key at home/.ssh/<name>.pub and returns the
 // encoded algorithm, letting ImportState recover the algorithm attribute from the key material
-// rather than from a practitioner-supplied guess that could trigger RequiresReplace.
+// rather than from a practitioner-supplied guess capable of triggering RequiresReplace.
 func IdentityKeyAlgorithm(home, name string) (algorithm, privateKeyPath, publicKeyPath string, err error) {
 	if err := validateHome(home); err != nil {
 		return "", "", "", err
@@ -131,7 +130,7 @@ func IdentityKeyAlgorithm(home, name string) (algorithm, privateKeyPath, publicK
 	return algorithm, privateKeyPath, publicKeyPath, nil
 }
 
-// generateKeyPair dispatches to the requested algorithm's key generator. An empty algorithm
+// generateKeyPair dispatches to the key generator for the requested algorithm. An empty algorithm
 // string is treated as "ed25519".
 func generateKeyPair(algorithm string) (crypto.PublicKey, crypto.PrivateKey, error) {
 	switch algorithm {
@@ -284,7 +283,7 @@ func AddSSHIncludeDirective(home, includePath string) error {
 
 // RemoveSSHIncludeDirective deletes matching Include directives from home/.ssh/config, leaving
 // a file with no matching line untouched and retaining an emptied file rather than deleting
-// one the caller's own tooling may have created.
+// a file which tooling outside this package may have created.
 func RemoveSSHIncludeDirective(home, includePath string) error {
 	if err := validateHome(home); err != nil {
 		return err
@@ -309,8 +308,8 @@ func RemoveSSHIncludeDirective(home, includePath string) error {
 		}
 
 		// Each kept chunk carries its own original terminator verbatim (see
-		// splitConfigLines). A removed line's own terminator disappears along with the
-		// line, leaving no dangling separator on whichever line now ends the file.
+		// splitConfigLines). The original terminator of a removed line disappears along
+		// with the line, leaving no dangling separator on whichever line now ends the file.
 		var kept []string
 		removed := false
 		for _, chunk := range splitConfigLines(string(data)) {
@@ -360,7 +359,7 @@ func hasIncludeLine(content, includeLine string) bool {
 // host catalog therefore cannot exhaust file descriptors.
 const maxConcurrentScans = 32
 
-// ScanKnownHosts queries SSH host keys for given hosts in parallel and writes them to
+// ScanKnownHosts queries SSH host keys for given hosts in parallel and writes the results to
 // home/.ssh/known_hosts_<configName>. The file is written only when every host succeeds,
 // leaving a previously trusted known_hosts file untouched on any failure or cancellation.
 func ScanKnownHosts(ctx context.Context, home, configName string, poll bool, hosts []string, out Logger) error {
@@ -449,8 +448,8 @@ scanLoop:
 var errHostKeyCaptured = errors.New("sshops: host key captured")
 
 // resolveHostAddress splits an optional port from host, defaulting to 22 when absent, and
-// returns the dial address alongside the known_hosts address form: OpenSSH's bracketed
-// "[host]:port" for an explicit port, or the plain host for the default port.
+// returns the dial address alongside the known_hosts address form: the bracketed
+// "[host]:port" form OpenSSH uses for an explicit port, or the plain host for the default port.
 func resolveHostAddress(host string) (dialAddr, knownHostsAddr string) {
 	hostPart, port, splitErr := net.SplitHostPort(host)
 	explicitPort := splitErr == nil
@@ -514,9 +513,9 @@ func formatKnownHostsLine(addresses []string, key ssh.PublicKey) string {
 		base64.StdEncoding.EncodeToString(key.Marshal()) + "\n"
 }
 
-// scanMultipleHostKeys attempts host once when poll is false, or retries within PollBudget's
-// wall-clock bound when poll is true, stopping early when ctx is cancelled. Each dial attempt
-// clamps to whatever remains of the budget, keeping the bound exact rather than approximate.
+// scanMultipleHostKeys attempts host once when poll is false, or retries within the wall-clock
+// bound of PollBudget when poll is true, stopping early when ctx is cancelled. Each dial
+// attempt clamps to whatever remains of the budget, keeping the bound exact rather than approximate.
 func scanMultipleHostKeys(ctx context.Context, host string, poll bool, out Logger) ([]byte, error) {
 	if !poll {
 		line, err := fetchSingleHostKey(ctx, host, 5*time.Second)
@@ -685,7 +684,7 @@ func validateHostConfigValue(kind, value string) error {
 }
 
 // WriteHostConfig renders one Host block per spec.Nodes entry to home/.ssh/ssh_<configName>,
-// the naming convention on which VerifyConnectivity's ssh_* glob depends.
+// the naming convention on which the ssh_* glob inside VerifyConnectivity depends.
 func WriteHostConfig(home, configName string, spec HostConfigSpec) (configPath string, err error) {
 	if err := validateHome(home); err != nil {
 		return "", err

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Round one's self-deadlock was a reentrancy defect: a lock held once, then acquired again
+// The self-deadlock in round one was a reentrancy defect: a lock held once, then acquired again
 // before release. Every public entry point touching ~/.ssh/config MUST complete within a
 // generous bound, catching a future reentrant withConfigLock loudly rather than hanging.
 func TestConfigLockEntryPointsCompleteWithinTimeout(t *testing.T) {

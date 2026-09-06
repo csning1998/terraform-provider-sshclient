@@ -14,9 +14,8 @@ func discardLogger() StreamLogger {
 }
 
 // A newline inside any rendered field injects arbitrary directives into ssh_config, in which
-// a ProxyCommand entry reaches command execution on the operator's own machine, and ssh_config
-// does not define any mechanism for neutralizing an embedded newline. Every field MUST be rejected
-// outright.
+// a ProxyCommand entry reaches command execution on the machine of the operator. ssh_config
+// defines no mechanism for neutralizing an embedded newline. Every field MUST be rejected outright.
 func TestWriteHostConfigRejectsNewlineInEveryField(t *testing.T) {
 	injection := "10.0.0.1\n  ProxyCommand /bin/sh -c curl-attacker"
 	cases := map[string]HostConfigSpec{
@@ -137,7 +136,7 @@ func TestGenerateKeyLeavesNoPartialPairWhenPublicKeyWriteFails(t *testing.T) {
 	}
 }
 
-// An operator whose ~/.ssh/config is a symlink into a dotfiles repository MUST keep that
+// An operator whose ~/.ssh/config is a symlink into a dotfiles repository MUST keep the
 // symlink. An atomic replace which renames over the link silently detaches the file.
 func TestAddSSHIncludeDirectivePreservesSymlinkedConfig(t *testing.T) {
 	home := t.TempDir()
@@ -215,7 +214,7 @@ func TestSSHIncludeDirectiveHandlesCRLFTerminatedLines(t *testing.T) {
 	})
 }
 
-// A removal which matches nothing MUST leave the operator's file byte for byte identical,
+// A removal which matches nothing MUST leave the file of the operator byte for byte identical,
 // including the absence of a trailing newline.
 func TestRemoveSSHIncludeDirectiveNoMatchIsByteIdentical(t *testing.T) {
 	seed := "Host manual\n  HostName 10.0.0.9"

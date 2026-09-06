@@ -5,7 +5,7 @@ import (
 	"io"
 )
 
-// Level enumerates the output severities this package's operations report through Logger.
+// Level enumerates the output severities the operations of this package report through Logger.
 type Level int
 
 const (
@@ -17,7 +17,7 @@ const (
 	OK
 )
 
-// Logger receives progress and outcome messages from this package's operations, presented
+// Logger receives progress and outcome messages from the operations of this package, presented
 // however a caller chooses because this package does not hold an opinion on color, destination
 // stream, or structured capture.
 type Logger interface {

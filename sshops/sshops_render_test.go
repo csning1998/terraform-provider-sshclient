@@ -70,9 +70,9 @@ func TestRenderHostConfigRejectsInjectedDirective(t *testing.T) {
 	}
 }
 
-// An out-of-band edit MUST be observable through the same primitive which the provider's
-// Read uses because a practitioner's manual change to HostName or the strict host key policy
-// needs that visibility to reconcile.
+// An out-of-band edit MUST be observable through the same primitive which Read inside the
+// provider uses, because a manual change by the practitioner to HostName or the strict host
+// key policy needs this visibility to reconcile.
 func TestRenderHostConfigDetectsOutOfBandEdit(t *testing.T) {
 	home := t.TempDir()
 	spec := sampleHostConfigSpec()

@@ -39,8 +39,8 @@ func denyTraversal(t *testing.T, dir string) {
 }
 
 // readPermissionCases carries only what differs per resource: how to seed its fixture files
-// and how to build its state. Adding a resource to this narrowing behavior means appending one
-// entry here, not writing a new test function.
+// and how to build its state. Adding a resource to this narrowing behavior means appending
+// one entry here.
 var readPermissionCases = []struct {
 	name  string
 	build func(t *testing.T, sshDir string) (resource.Resource, tfsdk.State)

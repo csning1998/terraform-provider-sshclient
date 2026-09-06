@@ -106,7 +106,7 @@ func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 func TestLockForPathMapReturnsToBaselineAfterRelease(t *testing.T) {
 	// Every path used in this test MUST be unique to this invocation. A fixed literal would
 	// collide with its own leaked entry across repeated -count runs in one process, masking
-	// the bug because a later run's lockForPath would find the prior leak already in place.
+	// the bug because lockForPath in a later run would find the prior leak already in place.
 	prefix := t.TempDir()
 	before := countLockEntries()
 

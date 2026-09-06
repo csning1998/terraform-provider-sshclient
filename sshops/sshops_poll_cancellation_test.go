@@ -10,9 +10,8 @@ import (
 	"time"
 )
 
-// shrinkPollBudget scales the package's poll timing variables down for the duration of one
-// test, restoring the production values afterward for every other test's use of the real
-// budget.
+// shrinkPollBudget scales the poll timing variables of this package down for the duration of
+// one test, restoring the production values afterward for the real-budget use of every other test.
 func shrinkPollBudget(t *testing.T) {
 	t.Helper()
 	origBudget, origDial, origInterval := PollBudget, PollDialTimeout, PollInterval
@@ -24,7 +23,7 @@ func shrinkPollBudget(t *testing.T) {
 	})
 }
 
-// The poll loop's total wall-clock time MUST stay bounded by PollBudget plus one interval of
+// The total wall-clock time of the poll loop MUST stay bounded by PollBudget plus one interval of
 // slack, not by attempt count times a fixed per-attempt timeout: the original 150-attempt loop
 // produced ~450s against a 150s budget documented in the schema.
 func TestScanMultipleHostKeysPollRespectsWallClockBudget(t *testing.T) {
@@ -67,7 +66,7 @@ func TestScanMultipleHostKeysPollRespectsWallClockBudgetOnRefusedConnection(t *t
 
 // A reachable host MUST be reported ready on the first attempt. A regression which
 // unconditionally sleeps PollInterval before returning would pass the budget test above yet
-// still slow down the common case this guards against.
+// still slow down the common case against which this test guards.
 func TestScanMultipleHostKeysPollSucceedsOnFirstAttempt(t *testing.T) {
 	shrinkPollBudget(t)
 	addr := startHostKeyServer(t, newEd25519Signer(t))

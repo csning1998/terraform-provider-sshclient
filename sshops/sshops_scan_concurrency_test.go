@@ -10,9 +10,8 @@ import (
 )
 
 // ScanKnownHosts acquires its semaphore inside each goroutine, after wg.Add and go func have
-// already run. Goroutine creation itself therefore stays unbounded, spawning one goroutine per
-// host on a large list. runtime.NumGoroutine() measures the unbounded count externally,
-// requiring no additional seam.
+// already run. Goroutine creation stays unbounded and spawns one goroutine per host on a large
+// list, which runtime.NumGoroutine() measures externally.
 func TestScanKnownHostsDoesNotSpawnOneGoroutinePerHost(t *testing.T) {
 	if testing.Short() {
 		t.Skip("goroutine-count sampling is skipped under -short")

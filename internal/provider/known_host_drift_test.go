@@ -22,7 +22,7 @@ func validKnownHostState(t *testing.T, r resource.Resource, knownHostsPath, cont
 	})
 }
 
-// An operator's out-of-band edit to known_hosts (a host key rotation, or the file emptied)
+// An out-of-band edit by the operator to known_hosts (a host key rotation, or the file emptied)
 // MUST surface as drift rather than being reported as converged merely because the path still
 // exists, the same class of defect HostConfigResource.Read already guards against by reparsing.
 func TestKnownHostReadRemovesStateWhenContentChangesOutOfBand(t *testing.T) {
@@ -66,8 +66,8 @@ func TestKnownHostReadRetainsStateWhenContentUnchanged(t *testing.T) {
 }
 
 // A hash recorded as null models state upgraded from a version of this provider which predates
-// content_hash, or a partial import. Removing state in that case would force every existing
-// user to rescan known_hosts on their first apply after upgrading.
+// content_hash, or a partial import. Removing state in this case would force every existing
+// user to rescan known_hosts on the first apply after upgrading.
 func TestKnownHostReadAdoptsContentWhenHashIsNullInState(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "known_hosts_myconfig")

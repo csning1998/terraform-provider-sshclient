@@ -81,9 +81,9 @@ func TestIdentityKeyAlgorithmRejectsUnparsablePublicKey(t *testing.T) {
 	}
 }
 
-// A name carrying a path separator or a "." or ".." segment would let ImportState's import ID
-// escape home/.ssh through filepath.Join, the same class of defect validateName already blocks
-// for GenerateKey and ScanKnownHosts.
+// A name carrying a path separator or a "." or ".." segment would let the import ID inside
+// ImportState escape home/.ssh through filepath.Join, the same class of defect validateName
+// already blocks for GenerateKey and ScanKnownHosts.
 func TestIdentityKeyAlgorithmRejectsPathEscapingNames(t *testing.T) {
 	home := t.TempDir()
 	cases := []string{"../outside", "sub/dir", "sub\\dir", ".", "..", ""}

@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// unreachableHosts resolve to nothing under RFC 6761's reserved .invalid TLD, failing every
+// unreachableHosts resolve to nothing under the reserved .invalid TLD which RFC 6761 defines, failing every
 // scan without depending on the port-parsing behaviour of fetchSingleHostKey.
 var unreachableHosts = []string{"first.does-not-resolve.invalid", "second.does-not-resolve.invalid"}
 

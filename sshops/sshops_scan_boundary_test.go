@@ -102,7 +102,7 @@ func TestScanKnownHostsRejectsEmptyHostEntry(t *testing.T) {
 }
 
 // The written file is compared against state. An ordering which follows goroutine completion
-// rather than the caller's host list therefore reports drift on every apply.
+// rather than the host list supplied by the caller therefore reports drift on every apply.
 func TestScanKnownHostsWritesHostsInInputOrder(t *testing.T) {
 	home := t.TempDir()
 	var addrs []string

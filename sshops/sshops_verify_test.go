@@ -83,8 +83,8 @@ func TestVerifyConnectivityExpandedKnownHostsProceedsPastMissingCheck(t *testing
 
 	var out, errOut bytes.Buffer
 	err := VerifyConnectivity(home, StreamLogger{Out: &out, ErrOut: &errOut})
-	// Since the connection to a nonexistent host still fails, an overall error is expected.
-	// The assertions below isolate which code path produced that error.
+	// Because the connection to a nonexistent host still fails, an overall error is expected.
+	// The assertions below isolate which code path produced the error.
 	if err == nil {
 		t.Fatal("VerifyConnectivity returned a nil error; an error MUST be returned because connection to a nonexistent host MUST fail")
 	}
@@ -130,7 +130,7 @@ func TestVerifyConnectivityAggregatesFailureAcrossMultipleFiles(t *testing.T) {
 	if err := os.WriteFile(knownHostsFile, []byte(""), 0o600); err != nil {
 		t.Fatalf("write known_hosts: %v", err)
 	}
-	// The ssh_1_nohosts/ssh_2_missingkh names ensure os.ReadDir's sorted order processes
+	// The ssh_1_nohosts/ssh_2_missingkh names ensure the sorted order from os.ReadDir processes
 	// the passing config before the failing one, keeping the assertion deterministic.
 	noHostsContent := "UserKnownHostsFile " + knownHostsFile + "\n# no Host lines\n"
 	if err := os.WriteFile(filepath.Join(sshDir, "ssh_1_nohosts"), []byte(noHostsContent), 0o600); err != nil {

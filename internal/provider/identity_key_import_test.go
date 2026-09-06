@@ -21,9 +21,9 @@ func importIdentityKey(t *testing.T, r resource.ResourceWithImportState, id stri
 	return resp
 }
 
-// A pre-existing key file left over from a lost state file has no supported recovery path
-// without ImportState. Import MUST recover the full resource shape for every algorithm this
-// provider generates, detecting the algorithm from the key material rather than guessing.
+// A pre-existing key file left over from a lost state file does not have a supported recovery
+// path without ImportState. Import MUST recover the full resource shape for every algorithm
+// this provider generates, detecting the algorithm from the key material rather than guessing.
 func TestIdentityKeyImportStateRecoversKeyPair(t *testing.T) {
 	for _, algorithm := range []string{"ed25519", "rsa"} {
 		t.Run(algorithm, func(t *testing.T) {

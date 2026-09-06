@@ -31,8 +31,8 @@ func outsideBoundaryTarget(t *testing.T, home, linkPath string) (target string, 
 }
 
 // A symlink at ~/.ssh/config resolving outside the home directory MUST NOT be written
-// through because the provider would overwrite an arbitrary file outside the operator's own
-// SSH configuration.
+// through because the provider would overwrite an arbitrary file outside the SSH
+// configuration which belongs to the operator.
 func TestAddSSHIncludeDirectiveRejectsSymlinkEscapingHome(t *testing.T) {
 	home := t.TempDir()
 	linkPath := filepath.Join(home, ".ssh", "config")
@@ -47,7 +47,7 @@ func TestAddSSHIncludeDirectiveRejectsSymlinkEscapingHome(t *testing.T) {
 	}
 }
 
-// This test applies the same confinement requirement to WriteHostConfig's ssh_<config_name> target.
+// This test applies the same confinement requirement to the ssh_<config_name> target of WriteHostConfig.
 func TestWriteHostConfigRejectsSymlinkEscapingHome(t *testing.T) {
 	home := t.TempDir()
 	linkPath := filepath.Join(home, ".ssh", "ssh_cluster")
@@ -65,8 +65,7 @@ func TestWriteHostConfigRejectsSymlinkEscapingHome(t *testing.T) {
 
 // A symlink resolving inside the home directory MUST still be written through, restating the
 // two existing guards against the confinement boundary itself. The restatement blocks a future
-// confinement check from silently narrowing to ~/.ssh and breaking the dotfiles pattern which
-// those guards protect.
+// confinement check from silently narrowing to ~/.ssh and breaking the dotfiles pattern which those guards protect.
 func TestAddSSHIncludeDirectiveWritesThroughSymlinkInsideHome(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")

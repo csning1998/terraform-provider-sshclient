@@ -112,7 +112,7 @@ func TestFetchSingleHostKeyHonoursExplicitPort(t *testing.T) {
 }
 
 // A known_hosts entry for a non-default port MUST use the OpenSSH "[host]:port" address form,
-// which is the only form ssh matches against when connecting to that port.
+// which is the only form ssh matches against when connecting to the port.
 func TestFetchSingleHostKeyBracketsNonDefaultPort(t *testing.T) {
 	addr := startHostKeyServer(t, newEd25519Signer(t))
 	host, port, err := net.SplitHostPort(addr)
