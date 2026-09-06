@@ -18,9 +18,17 @@ This provider modifies configuration files only within the local host's `~/.ssh`
 
 **sshclient_config_include**: Manages an `Include <include_path>` directive prepended to `~/.ssh/config`.
 
-### Item C. Module
+### Item C. Modules
 
-The `terraform/modules/ssh-host-bootstrap` module aggregates the provider resources behind a single `hosts` input map. Each map entry includes an `enabled` attribute defaulting to `false`, keeping every target endpoint inactive until a caller explicitly enables it. Implementation patterns and dynamic catalog integration examples are located in `example/terraform`.
+Two modules split the four resources along a single axis: `sshclient_known_host` requires a live, reachable target, and the other three resources do not.
+
+**`terraform/modules/ssh-identity-bootstrap`** aggregates `sshclient_identity_key`, `sshclient_host_config`, and `sshclient_config_include` behind a single `identity_hosts` input map. A caller MAY apply this module before any target host exists.
+
+**`terraform/modules/ssh-host-bootstrap`** aggregates `sshclient_known_host` alone behind its own `known_host_hosts` input map. A caller MUST apply this module only after the target hosts are reachable, typically gated by a `depends_on` or `triggers` reference to the resource which creates those hosts.
+
+Both modules share the `enabled`-attribute-defaults-to-`false` convention and the same map-key path-safety validation. A caller which uses both modules for one host set MUST pass the same map key to each, because the `known_hosts_file` attribute of `ssh-identity-bootstrap` is derived from the `~/.ssh/known_hosts_<key>` path formula of `ssh-host-bootstrap` rather than from a cross-module reference. A host entry MAY override that formula by setting an explicit `known_hosts_path` on the entry itself.
+
+A pre-split entry which still sets `identity_algorithm`, `strict_host_key_checking`, or `password_authentication` on an `ssh-host-bootstrap` host is silently dropped by the object type conversion of Terraform, because the reduced schema of `ssh-host-bootstrap` declares none of the three. Neither module nor Terraform itself reports an error for this case. A caller migrating from the pre-split module MUST move those three attributes to the matching entry in `ssh-identity-bootstrap` by hand. Implementation patterns and dynamic catalog integration examples are located in `example/terraform`.
 
 ## Section 2. Development
 

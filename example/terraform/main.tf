@@ -13,19 +13,28 @@ terraform {
 # resolves the home directory itself via os.UserHomeDir().
 provider "sshclient" {}
 
-module "ssh_bootstrap" {
-  source = "../../terraform/modules/ssh-host-bootstrap"
-  hosts  = local.hosts
+module "ssh_identity_bootstrap" {
+  source         = "../../terraform/modules/ssh-identity-bootstrap"
+  identity_hosts = local.identity_hosts
+}
+
+module "ssh_host_bootstrap" {
+  source           = "../../terraform/modules/ssh-host-bootstrap"
+  known_host_hosts = local.known_host_hosts
+}
+
+output "identity_key_private_paths" {
+  value = module.ssh_identity_bootstrap.identity_key_private_paths
+}
+
+output "identity_key_public_paths" {
+  value = module.ssh_identity_bootstrap.identity_key_public_paths
+}
+
+output "host_config_paths" {
+  value = module.ssh_identity_bootstrap.host_config_paths
 }
 
 output "known_hosts_paths" {
-  value = module.ssh_bootstrap.known_hosts_paths
-}
-
-output "identity_key_paths" {
-  value = module.ssh_bootstrap.identity_key_paths
-}
-
-output "config_paths" {
-  value = module.ssh_bootstrap.config_paths
+  value = module.ssh_host_bootstrap.known_hosts_paths
 }

@@ -1,7 +1,7 @@
 
 locals {
-  # Illustrates the shape a consuming project's own service catalog typically has: nested by
-  # service, then component, matching platform's global_topology_identity structure.
+  # Illustrates the service catalog shape a consuming project typically declares: nested by
+  # service, then component, matching the global_topology_identity structure inside platform.
   service_catalog = {
     harbor-origin = {
       frontend = {
@@ -40,7 +40,7 @@ locals {
   }
 
   # Flattens the two-level catalog into the flat project-service-component key convention
-  # var.hosts expects, mirroring platform's cluster_name construction.
+  # local.hosts below expects, mirroring the cluster_name construction inside platform.
   flattened_catalog = merge([
     for service, components in local.service_catalog : {
       for component, spec in components :
@@ -48,13 +48,13 @@ locals {
     }
   ]...)
 
-  # Every catalog entry appears in var.hosts. Only these keys opt into real SSH access.
+  # Every catalog entry appears in local.hosts. Only these keys opt into real SSH access.
   ssh_enabled_keys = toset([
     "platform-harbor-origin-frontend",
     "platform-etcd-cluster",
   ])
 
-  # etcd's cluster network is host-only and rebuilt often. Relaxing strict host key checking
+  # The etcd cluster network is host-only and rebuilt often. Relaxing strict host key checking
   # avoids a manual known_hosts edit on every rebuild for this one cluster.
   strict_host_key_checking_disabled_keys = toset([
     "platform-etcd-cluster",
@@ -65,5 +65,23 @@ locals {
       enabled                  = contains(local.ssh_enabled_keys, key)
       strict_host_key_checking = !contains(local.strict_host_key_checking_disabled_keys, key)
     })
+  }
+
+  # Modules ssh-identity-bootstrap and ssh-host-bootstrap declare dedicated hosts variable
+  # schemas which match the internal resource requirements of each module. An attribute omitted
+  # from a local declaration SHALL evaluate to the optional() default value which the module schema defines.
+  identity_hosts = {
+    for key, spec in local.hosts : key => {
+      enabled                  = spec.enabled
+      nodes                    = spec.nodes
+      strict_host_key_checking = spec.strict_host_key_checking
+    }
+  }
+
+  known_host_hosts = {
+    for key, spec in local.hosts : key => {
+      enabled = spec.enabled
+      nodes   = spec.nodes
+    }
   }
 }
