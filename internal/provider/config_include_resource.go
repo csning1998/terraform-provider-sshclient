@@ -104,9 +104,9 @@ func (r *ConfigIncludeResource) Read(ctx context.Context, req resource.ReadReque
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Deleting a null, empty, or newline-carrying include_path is treated as nothing to remove
-// rather than an error, since such a value could never have been written by Create, and the
-// validation inside RemoveSSHIncludeDirective would leave the row permanently undeletable.
+// A null, empty, or newline-carrying include_path was never written by Create. Delete treats
+// include_path as nothing to remove, because returning an error would leave the row
+// permanently undeletable: the same include_path also fails validation inside RemoveSSHIncludeDirective.
 func (r *ConfigIncludeResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data configIncludeModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)

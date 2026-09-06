@@ -19,8 +19,8 @@ func skipWhenRoot(t *testing.T) {
 }
 
 // readResourceAllowingDiagnostics drives Read without failing on a diagnostic, unlike
-// readResource, letting a test inspect whether Read reported an error rather than silently
-// removing the resource.
+// readResource. A test inspects whether Read reported an error rather than silently removing
+// the resource.
 func readResourceAllowingDiagnostics(t *testing.T, r resource.Resource, state tfsdk.State) *resource.ReadResponse {
 	t.Helper()
 	resp := &resource.ReadResponse{State: state}

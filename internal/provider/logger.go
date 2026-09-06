@@ -9,7 +9,7 @@ import (
 )
 
 // tfLogger implements sshops.Logger, routing sshops.Warn and sshops.Error severities to
-// tflog.Warn and every other severity to tflog.Info. Log output stays exclusive to the
+// tflog.Warn and every other severity to tflog.Info. Log output remains exclusive to the
 // TF_LOG stream since practitioner-facing diagnostics are managed independently by calling resources.
 type tfLogger struct {
 	ctx context.Context

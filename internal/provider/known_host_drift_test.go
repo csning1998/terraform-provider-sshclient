@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 )
 
-// validKnownHostState builds the state a healthy sshclient_known_host resource holds, varying
+// validKnownHostState builds the state a healthy sshclient_known_host resource carries, varying
 // only the known_hosts file path and the content hash recorded at the last successful scan.
 func validKnownHostState(t *testing.T, r resource.Resource, knownHostsPath, contentHash string) tfsdk.State {
 	t.Helper()
