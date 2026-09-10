@@ -80,7 +80,7 @@ scanLoop:
 		go func(i int, host string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			results[i], errs[i] = ScanOne(ctx, host, poll, budget, dialTimeout, interval, out)
+			results[i], errs[i] = ScanHostKey(ctx, host, poll, budget, dialTimeout, interval, out)
 		}(i, host)
 	}
 	wg.Wait()
@@ -186,10 +186,10 @@ func formatKnownHostsLine(addresses []string, key ssh.PublicKey) string {
 		base64.StdEncoding.EncodeToString(key.Marshal()) + "\n"
 }
 
-// ScanOne attempts host once when poll is false, or retries within the wall-clock bound of
-// budget when poll is true. ScanOne stops early when ctx is cancelled. Each dial attempt
+// ScanHostKey attempts host once when poll is false, or retries within the wall-clock bound of
+// budget when poll is true. ScanHostKey stops early when ctx is cancelled. Each dial attempt
 // clamps to whatever remains of budget.
-func ScanOne(
+func ScanHostKey(
 	ctx context.Context,
 	host string,
 	poll bool,

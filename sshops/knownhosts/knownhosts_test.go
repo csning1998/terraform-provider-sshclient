@@ -102,12 +102,12 @@ func TestFetchHostKeyFailsFastOnUnreachableHost(t *testing.T) {
 
 func TestScanHostKeysWrapsFetchFailure(t *testing.T) {
 	var out, errOut bytes.Buffer
-	line, err := ScanOne(context.Background(), "127.0.0.1", false, testBudget, testDialTimeout, testInterval, testutil.LoggerTo(&out, &errOut))
+	line, err := ScanHostKey(context.Background(), "127.0.0.1", false, testBudget, testDialTimeout, testInterval, testutil.LoggerTo(&out, &errOut))
 	if err == nil {
-		t.Fatalf("ScanOne(127.0.0.1, poll=false) returned (%v, nil); a non-nil error MUST be returned", line)
+		t.Fatalf("ScanHostKey(127.0.0.1, poll=false) returned (%v, nil); a non-nil error MUST be returned", line)
 	}
 	if line != nil {
-		t.Errorf("ScanOne returned non-nil bytes on failure: %q", line)
+		t.Errorf("ScanHostKey returned non-nil bytes on failure: %q", line)
 	}
 	if !strings.Contains(out.String(), "Failed to scan") {
 		t.Errorf("out contains %q; out MUST contain the \"Failed to scan\" Warn message", out.String())

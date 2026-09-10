@@ -88,3 +88,10 @@ var (
 func ScanKnownHosts(ctx context.Context, home, configName string, poll bool, hosts []string, out Logger) error {
 	return knownhosts.ScanKnownHosts(ctx, home, configName, poll, hosts, PollBudget, PollDialTimeout, PollInterval, out)
 }
+
+// WaitForHostsReachable retries a TCP dial and SSH handshake against every host in parallel
+// within PollBudget. WaitForHostsReachable discards the key material from each handshake and
+// neither records nor trusts any received host key.
+func WaitForHostsReachable(ctx context.Context, hosts []string, out Logger) error {
+	return knownhosts.WaitForHostsReachable(ctx, hosts, PollBudget, PollDialTimeout, PollInterval, out)
+}

@@ -27,14 +27,14 @@ func TestScanMultipleHostKeysPollRespectsWallClockBudget(t *testing.T) {
 	addr := startSilentServer(t)
 
 	start := time.Now()
-	_, err := ScanOne(context.Background(), addr, true, budget, dial, interval, testutil.DiscardLogger())
+	_, err := ScanHostKey(context.Background(), addr, true, budget, dial, interval, testutil.DiscardLogger())
 	elapsed := time.Since(start)
 
 	if err == nil {
-		t.Fatal("ScanOne against a server which never completes the handshake returned a nil error; a non-nil error MUST be returned")
+		t.Fatal("ScanHostKey against a server which never completes the handshake returned a nil error; a non-nil error MUST be returned")
 	}
 	if elapsed > budget+interval+500*time.Millisecond {
-		t.Errorf("ScanOne took %v against a %v budget; wall-clock time MUST remain bounded by the budget", elapsed, budget)
+		t.Errorf("ScanHostKey took %v against a %v budget; wall-clock time MUST remain bounded by the budget", elapsed, budget)
 	}
 }
 
@@ -49,14 +49,14 @@ func TestScanMultipleHostKeysPollRespectsWallClockBudgetOnRefusedConnection(t *t
 	_ = listener.Close()
 
 	start := time.Now()
-	_, err = ScanOne(context.Background(), addr, true, budget, dial, interval, testutil.DiscardLogger())
+	_, err = ScanHostKey(context.Background(), addr, true, budget, dial, interval, testutil.DiscardLogger())
 	elapsed := time.Since(start)
 
 	if err == nil {
-		t.Fatal("ScanOne against a closed port returned a nil error; a non-nil error MUST be returned")
+		t.Fatal("ScanHostKey against a closed port returned a nil error; a non-nil error MUST be returned")
 	}
 	if elapsed > budget+interval+500*time.Millisecond {
-		t.Errorf("ScanOne took %v against a %v budget; wall-clock time MUST remain bounded by the budget", elapsed, budget)
+		t.Errorf("ScanHostKey took %v against a %v budget; wall-clock time MUST remain bounded by the budget", elapsed, budget)
 	}
 }
 
@@ -68,14 +68,14 @@ func TestScanMultipleHostKeysPollSucceedsOnFirstAttempt(t *testing.T) {
 	addr := startHostKeyServer(t, newEd25519Signer(t))
 
 	start := time.Now()
-	_, err := ScanOne(context.Background(), addr, true, budget, dial, interval, testutil.DiscardLogger())
+	_, err := ScanHostKey(context.Background(), addr, true, budget, dial, interval, testutil.DiscardLogger())
 	elapsed := time.Since(start)
 
 	if err != nil {
-		t.Fatalf("ScanOne against a reachable server: %v", err)
+		t.Fatalf("ScanHostKey against a reachable server: %v", err)
 	}
 	if elapsed > dial+250*time.Millisecond {
-		t.Errorf("ScanOne took %v to report a reachable host ready; the first attempt MUST succeed without waiting out a retry interval", elapsed)
+		t.Errorf("ScanHostKey took %v to report a reachable host ready; the first attempt MUST succeed without waiting out a retry interval", elapsed)
 	}
 }
 
@@ -91,14 +91,14 @@ func TestScanMultipleHostKeysPollStopsOnContextCancellation(t *testing.T) {
 	time.AfterFunc(150*time.Millisecond, cancel)
 
 	start := time.Now()
-	_, err := ScanOne(ctx, addr, true, budget, dial, interval, testutil.DiscardLogger())
+	_, err := ScanHostKey(ctx, addr, true, budget, dial, interval, testutil.DiscardLogger())
 	elapsed := time.Since(start)
 
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("error = %v; error MUST unwrap to context.Canceled", err)
 	}
 	if elapsed > 2*time.Second {
-		t.Errorf("ScanOne took %v to stop after cancellation; cancellation MUST be observed within roughly one dial attempt", elapsed)
+		t.Errorf("ScanHostKey took %v to stop after cancellation; cancellation MUST be observed within roughly one dial attempt", elapsed)
 	}
 }
 
@@ -110,14 +110,14 @@ func TestScanMultipleHostKeysPollStopsImmediatelyWhenAlreadyCancelled(t *testing
 	cancel()
 
 	start := time.Now()
-	_, err := ScanOne(ctx, addr, true, budget, dial, interval, testutil.DiscardLogger())
+	_, err := ScanHostKey(ctx, addr, true, budget, dial, interval, testutil.DiscardLogger())
 	elapsed := time.Since(start)
 
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("error = %v; error MUST unwrap to context.Canceled", err)
 	}
 	if elapsed > 200*time.Millisecond {
-		t.Errorf("ScanOne took %v against an already-cancelled context; a cancelled context MUST be observed before any dial attempt", elapsed)
+		t.Errorf("ScanHostKey took %v against an already-cancelled context; a cancelled context MUST be observed before any dial attempt", elapsed)
 	}
 }
 
@@ -178,11 +178,11 @@ func TestScanMultipleHostKeysNonPollPathUnaffectedByPollBudget(t *testing.T) {
 	budget, dial, interval := shrunkPollTiming()
 	addr := startHostKeyServer(t, newEd25519Signer(t))
 
-	line, err := ScanOne(context.Background(), addr, false, budget, dial, interval, testutil.DiscardLogger())
+	line, err := ScanHostKey(context.Background(), addr, false, budget, dial, interval, testutil.DiscardLogger())
 	if err != nil {
-		t.Fatalf("ScanOne(poll=false): %v", err)
+		t.Fatalf("ScanHostKey(poll=false): %v", err)
 	}
 	if len(line) == 0 {
-		t.Error("ScanOne(poll=false) returned an empty line for a reachable host")
+		t.Error("ScanHostKey(poll=false) returned an empty line for a reachable host")
 	}
 }

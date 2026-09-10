@@ -42,6 +42,7 @@ func (p *SSHClientProvider) Resources(_ context.Context) []func() resource.Resou
 		NewConfigIncludeResource,
 		NewIdentityKeyResource,
 		NewHostConfigResource,
+		NewReachabilityResource,
 	}
 }
 

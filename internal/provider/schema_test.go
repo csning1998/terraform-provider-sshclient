@@ -76,6 +76,7 @@ func TestEveryAttributeCarriesADescription(t *testing.T) {
 		"sshclient_config_include": NewConfigIncludeResource(),
 		"sshclient_identity_key":   NewIdentityKeyResource(),
 		"sshclient_host_config":    NewHostConfigResource(),
+		"sshclient_reachability":   NewReachabilityResource(),
 	}
 
 	for name, r := range resources {
