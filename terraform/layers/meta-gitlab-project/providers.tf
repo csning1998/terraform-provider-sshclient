@@ -2,9 +2,29 @@
 terraform {
   required_version = ">= 1.14.0"
   required_providers {
+    anthropic = {
+      source  = "ippontech/anthropic"
+      version = "1.43.5"
+    }
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "3.10.0"
+    }
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "5.7.0"
+    }
     gitlab = {
       source  = "gitlabhq/gitlab"
       version = "19.2.0"
+    }
+    google = {
+      source  = "hashicorp/google"
+      version = "8.4.0"
+    }
+    vault = {
+      source  = "hashicorp/vault"
+      version = "5.5.0"
     }
   }
 
@@ -18,8 +38,24 @@ terraform {
   }
 }
 
+provider "anthropic" {
+  admin_api_key = ephemeral.vault_kv_secret_v2.anthropic_admin_key.data["anthropic_admin_api_key"]
+}
+
+provider "azuread" {
+  tenant_id = local.state.group_federation_azure.tenant.id
+}
+
+provider "azurerm" {
+  subscription_id = local.state.group_federation_azure.subscription.id
+  tenant_id       = local.state.group_federation_azure.tenant.id
+  features {}
+}
+
 provider "gitlab" {
-  # Authenticates via the GITLAB_TOKEN environment variable. A token scoped exclusively to
-  # read_api, such as local._gl_creds, MUST NOT be used here because gitlab_project and
-  # gitlab_branch_protection require write permissions.
+  token = ephemeral.vault_kv_secret_v2.state_backend.data["token"]
+}
+
+provider "vault" {
+  alias = "bastion"
 }
