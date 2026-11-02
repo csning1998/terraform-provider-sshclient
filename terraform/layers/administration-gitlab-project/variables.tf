@@ -1,0 +1,17 @@
+
+variable "inbound_job_token_scope_project_ids" {
+  description = "Specifies a list of numeric project IDs permitted to access this repository via CI_JOB_TOKEN."
+  type        = list(number)
+  default     = []
+}
+
+variable "gitlab_token_owner_code" {
+  description = "Specifies the owner code whose state backend token authenticates the gitlab provider. The first creation of the project sets parent-group-governance under the credential-distributor identity, since a token limited to the project cannot exist before the project."
+  type        = string
+  default     = "terraform-provider-sshclient"
+
+  validation {
+    condition     = contains(["terraform-provider-sshclient", "parent-group-governance"], var.gitlab_token_owner_code)
+    error_message = "gitlab_token_owner_code must be terraform-provider-sshclient, or parent-group-governance for the first creation of the project."
+  }
+}
