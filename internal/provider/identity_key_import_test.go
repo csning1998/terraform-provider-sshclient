@@ -97,7 +97,7 @@ func TestIdentityKeyImportStateRejectsOrphanedPrivateKey(t *testing.T) {
 	}
 }
 
-// An import ID carrying a path separator or a "." / ".." segment MUST be rejected rather than
+// An import ID containing a path separator or a "." / ".." segment MUST be rejected rather than
 // resolved through filepath.Join, the same path-escape guard GenerateKey already applies to a
 // caller-supplied name.
 func TestIdentityKeyImportStateRejectsPathEscapingID(t *testing.T) {

@@ -34,7 +34,7 @@ func boolAttribute(t *testing.T, s schema.Schema, name string) schema.BoolAttrib
 // Every optional boolean must resolve to a concrete state value.
 // Omitting both Computed and a default leaves the attribute null,
 // rendering plan output inconsistently with sibling boolean attributes.
-func TestOptionalBooleansCarryComputedDefaults(t *testing.T) {
+func TestOptionalBooleansHaveComputedDefaults(t *testing.T) {
 	cases := []struct {
 		resourceName string
 		resource     resource.Resource
@@ -48,20 +48,20 @@ func TestOptionalBooleansCarryComputedDefaults(t *testing.T) {
 		t.Run(tc.resourceName, func(t *testing.T) {
 			s := resourceSchema(t, tc.resource)
 			for _, name := range tc.attributes {
-				assertOptionalBooleanCarriesComputedDefault(t, s, tc.resourceName, name)
+				assertOptionalBooleanHasComputedDefault(t, s, tc.resourceName, name)
 			}
 		})
 	}
 }
 
-func assertOptionalBooleanCarriesComputedDefault(t *testing.T, s schema.Schema, resourceName, name string) {
+func assertOptionalBooleanHasComputedDefault(t *testing.T, s schema.Schema, resourceName, name string) {
 	t.Helper()
 	attr := boolAttribute(t, s, name)
 	if !attr.Optional {
 		t.Errorf("%s.%s is not Optional", resourceName, name)
 	}
 	if !attr.Computed {
-		t.Errorf("%s.%s declares Optional without Computed; both MUST be declared together to guarantee state holds a concrete value", resourceName, name)
+		t.Errorf("%s.%s declares Optional without Computed; both MUST be declared together to guarantee a concrete value in state", resourceName, name)
 	}
 	if attr.Default == nil {
 		t.Errorf("%s.%s does not declare a Default; a static default matching its documented behaviour MUST be declared", resourceName, name)
@@ -70,7 +70,7 @@ func assertOptionalBooleanCarriesComputedDefault(t *testing.T, s schema.Schema, 
 
 // A schema attribute without a description leaves its description field empty in the
 // registry documentation.
-func TestEveryAttributeCarriesADescription(t *testing.T) {
+func TestEveryAttributeHasADescription(t *testing.T) {
 	resources := map[string]resource.Resource{
 		"sshclient_known_host":     NewKnownHostResource(),
 		"sshclient_config_include": NewConfigIncludeResource(),

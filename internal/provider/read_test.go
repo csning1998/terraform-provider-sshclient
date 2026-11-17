@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// stateFor materialises a tfsdk.State carrying model, the only mechanism available for driving
+// stateFor materialises a tfsdk.State containing model, the only mechanism available for driving
 // the Read method of a resource without a live Terraform process.
 func stateFor(t *testing.T, r resource.Resource, model any) tfsdk.State {
 	t.Helper()

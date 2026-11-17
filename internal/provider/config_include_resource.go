@@ -72,7 +72,7 @@ func (r *ConfigIncludeResource) Create(ctx context.Context, req resource.CreateR
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Updating is unreachable in practice because include_path carries RequiresReplace as the
+// Updating is unreachable in practice because include_path declares RequiresReplace as the
 // only non-computed attribute, causing the framework to always destroy and recreate instead.
 func (r *ConfigIncludeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data configIncludeModel
@@ -104,7 +104,7 @@ func (r *ConfigIncludeResource) Read(ctx context.Context, req resource.ReadReque
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// A null, empty, or newline-carrying include_path was never written by Create. Delete treats
+// A null, empty, or newline-containing include_path was never written by Create. Delete treats
 // include_path as nothing to remove, because returning an error would leave the row
 // permanently undeletable: the same include_path also fails validation inside RemoveSSHIncludeDirective.
 func (r *ConfigIncludeResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

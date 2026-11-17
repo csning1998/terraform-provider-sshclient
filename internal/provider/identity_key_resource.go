@@ -103,7 +103,7 @@ func (r *IdentityKeyResource) Create(ctx context.Context, req resource.CreateReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Updating is unreachable in practice because name and algorithm carry RequiresReplace and
+// Updating is unreachable in practice because name and algorithm declare RequiresReplace and
 // are the only attributes a practitioner can configure on this resource.
 func (r *IdentityKeyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data identityKeyModel

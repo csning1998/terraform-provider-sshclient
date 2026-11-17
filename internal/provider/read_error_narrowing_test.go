@@ -14,7 +14,7 @@ import (
 func skipWhenRoot(t *testing.T) {
 	t.Helper()
 	if os.Geteuid() == 0 {
-		t.Skip("a permission-denied assertion cannot hold for the root user")
+		t.Skip("a permission-denied assertion cannot pass for the root user")
 	}
 }
 
@@ -38,7 +38,7 @@ func denyTraversal(t *testing.T, dir string) {
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
 }
 
-// readPermissionCases carries only what differs per resource: how to seed its fixture files
+// readPermissionCases contains only what differs per resource: how to seed its fixture files
 // and how to build its state. Adding a resource to this narrowing behavior means appending
 // one entry here.
 var readPermissionCases = []struct {
@@ -131,9 +131,9 @@ func deleteResource(t *testing.T, r resource.Resource, state tfsdk.State) *resou
 	return resp
 }
 
-// configIncludeDeleteTolerationCases carries two input shapes for which no directive could
+// configIncludeDeleteTolerationCases contains two input shapes for which no directive could
 // ever have been written: a null include_path (for example after a partial import), and a
-// newline-carrying path sshops.RemoveSSHIncludeDirective rejects. Neither blocks deletion.
+// newline-containing path which sshops.RemoveSSHIncludeDirective rejects. Neither blocks deletion.
 var configIncludeDeleteTolerationCases = []struct {
 	name        string
 	includePath types.String
