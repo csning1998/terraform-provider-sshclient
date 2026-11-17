@@ -70,7 +70,7 @@ func RemoveSSHIncludeDirective(home, includePath string) error {
 			return fmt.Errorf("sshops: read %s: %w", configFile, err)
 		}
 
-		// Each kept chunk carries its own original terminator verbatim (see
+		// Each kept chunk retains its own original terminator verbatim (see
 		// fsops.SplitConfigLines). The original terminator of a removed line disappears along
 		// with the line. No dangling separator remains on whichever line now ends the file.
 		var kept []string
@@ -95,7 +95,7 @@ func RemoveSSHIncludeDirective(home, includePath string) error {
 	})
 }
 
-// HasSSHIncludeDirective reports whether home/.ssh/config already carries the exact
+// HasSSHIncludeDirective reports whether home/.ssh/config already contains the exact
 // "Include <includePath>" line. A missing config file reports false instead of an error.
 func HasSSHIncludeDirective(home, includePath string) (bool, error) {
 	configFile := filepath.Join(home, ".ssh", "config")

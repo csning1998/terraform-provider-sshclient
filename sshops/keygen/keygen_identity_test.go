@@ -9,7 +9,7 @@ import (
 )
 
 // IdentityKeyAlgorithm supports ImportState, which MUST NOT guess an algorithm because
-// algorithm carries RequiresReplace: a wrong guess would destroy and regenerate a keypair
+// algorithm declares RequiresReplace: a wrong guess would destroy and regenerate a keypair
 // still installed on remote hosts on the very next plan.
 func TestIdentityKeyAlgorithmDetectsFromPublicKeyType(t *testing.T) {
 	home := t.TempDir()
@@ -83,7 +83,7 @@ func TestIdentityKeyAlgorithmRejectsUnparsablePublicKey(t *testing.T) {
 	}
 }
 
-// A name carrying a path separator or a "." or ".." segment would let the import ID inside
+// A name containing a path separator or a "." or ".." segment would let the import ID inside
 // ImportState escape home/.ssh through filepath.Join, the same class of defect ValidateName
 // already blocks for GenerateKey and ScanKnownHosts.
 func TestIdentityKeyAlgorithmRejectsPathEscapingNames(t *testing.T) {

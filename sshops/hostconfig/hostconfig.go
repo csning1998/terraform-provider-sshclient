@@ -27,7 +27,7 @@ type Node struct {
 	User     string
 }
 
-// Spec carries the policy shared by every node in one Write call.
+// Spec contains the policy shared by every node in one Write call.
 type Spec struct {
 	Nodes                  []Node
 	IdentityFile           string

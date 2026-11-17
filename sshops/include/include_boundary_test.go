@@ -218,7 +218,7 @@ func TestAddSSHIncludeDirectivePreservesSymlinkedConfig(t *testing.T) {
 	}
 }
 
-// OpenSSH terminates a directive at CRLF. A config saved by a Windows editor therefore carries
+// OpenSSH terminates a directive at CRLF. A config saved by a Windows editor therefore contains
 // "Include <path>\r". Exact string comparison never matches that trailing \r. The mismatch
 // produces a duplicate on add and a permanent leak on remove.
 func TestSSHIncludeDirectiveHandlesCRLFTerminatedLines(t *testing.T) {

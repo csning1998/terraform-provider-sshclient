@@ -13,7 +13,7 @@ import (
 )
 
 // startSilentServer accepts connections and never speaks the SSH protocol. The server models a
-// port held open by an unrelated service or a host mid-boot.
+// port kept open by an unrelated service or a host mid-boot.
 func startSilentServer(t *testing.T) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -23,9 +23,9 @@ func startSilentServer(t *testing.T) string {
 	t.Cleanup(func() { _ = listener.Close() })
 
 	go func() {
-		var held []net.Conn
+		var accepted []net.Conn
 		defer func() {
-			for _, conn := range held {
+			for _, conn := range accepted {
 				_ = conn.Close()
 			}
 		}()
@@ -34,7 +34,7 @@ func startSilentServer(t *testing.T) string {
 			if acceptErr != nil {
 				return
 			}
-			held = append(held, conn)
+			accepted = append(accepted, conn)
 		}
 	}()
 	return listener.Addr().String()
@@ -42,7 +42,7 @@ func startSilentServer(t *testing.T) string {
 
 // net.DialTimeout bounds only the TCP connection. A server which completes the connection and
 // then remains silent leaves the SSH handshake without any deadline, hanging the apply for as
-// long as the peer holds the socket open.
+// long as the peer keeps the socket open.
 func TestFetchSingleHostKeyBoundsTheHandshake(t *testing.T) {
 	addr := startSilentServer(t)
 
@@ -68,7 +68,7 @@ func TestFetchSingleHostKeyRejectsEmptyHost(t *testing.T) {
 	}
 }
 
-// An IPv6 literal carries colons of its own. A port MUST therefore be detected through
+// An IPv6 literal contains colons of its own. A port MUST therefore be detected through
 // net.SplitHostPort rather than by searching for a colon.
 func TestFetchSingleHostKeyHandlesIPv6Literals(t *testing.T) {
 	listener, err := net.Listen("tcp", "[::1]:0")

@@ -70,7 +70,7 @@ func TestWaitForHostsReachableAggregatedErrorNamesFailedHosts(t *testing.T) {
 
 // TestWaitForHostsReachableCancellationMarksUnlaunchedHostsFailed reproduces the review finding
 // that a host whose goroutine never launched keeps a nil errs entry, indistinguishable from
-// success. maxConcurrentScans silent hosts hold every semaphore slot, forcing the extra hosts.
+// success. maxConcurrentScans silent hosts occupy every semaphore slot, forcing the extra hosts.
 func TestWaitForHostsReachableCancellationMarksUnlaunchedHostsFailed(t *testing.T) {
 	addr := startSilentServer(t)
 	const extra = 2

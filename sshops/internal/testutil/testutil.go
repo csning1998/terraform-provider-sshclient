@@ -39,7 +39,7 @@ func SkipWhenRoot(t *testing.T) {
 	}
 }
 
-// AssertMode fails t unless the file at path carries permission bits want.
+// AssertMode fails t unless the file at path has permission bits want.
 func AssertMode(t *testing.T, path string, want os.FileMode) {
 	t.Helper()
 	info, err := os.Stat(path)
@@ -91,7 +91,7 @@ func OutsideBoundaryTarget(t *testing.T, home, linkPath string) (target string, 
 	return target, original
 }
 
-// AssertCWDHasNoSSHDir fails t if the current working directory carries a .ssh subdirectory.
+// AssertCWDHasNoSSHDir fails t if the current working directory contains a .ssh subdirectory.
 // That subdirectory signals that a call meant to reject an empty home directory wrote into
 // the working directory instead.
 func AssertCWDHasNoSSHDir(t *testing.T) {

@@ -66,7 +66,7 @@ func TestScanKnownHostsUnreachableHostsFail(t *testing.T) {
 		t.Errorf("error message is %q; the failure count MUST be 2", err.Error())
 	}
 	if elapsed > 8*time.Second {
-		t.Errorf("ScanKnownHosts took %v; elapsed time MUST stay well under the 5s per-host timeout because hosts scan concurrently", elapsed)
+		t.Errorf("ScanKnownHosts took %v; elapsed time MUST remain well under the 5s per-host timeout because hosts scan concurrently", elapsed)
 	}
 
 	data, err := os.ReadFile(knownHostsFile)

@@ -79,7 +79,7 @@ func TestWriteHostConfigRejectsTraversalInConfigName(t *testing.T) {
 	}
 }
 
-// A config carrying no Host block does not contribute anything to ~/.ssh/config yet still
+// A config without a Host block does not contribute anything to ~/.ssh/config yet still
 // occupies an Include directive, which hides the configuration mistake from the operator.
 func TestWriteHostConfigRejectsEmptyNodeList(t *testing.T) {
 	home := t.TempDir()
@@ -91,7 +91,7 @@ func TestWriteHostConfigRejectsEmptyNodeList(t *testing.T) {
 }
 
 // An empty field renders a directive with no value, which OpenSSH rejects when parsing the
-// whole file, disabling every Host block the file carries.
+// whole file, disabling every Host block of the file.
 func TestWriteHostConfigRejectsEmptyFields(t *testing.T) {
 	cases := map[string]Spec{
 		"alias":            {Nodes: []Node{{Alias: "", Hostname: "10.0.0.1", User: "operator"}}, IdentityFile: "/key", KnownHostsFile: "/known"},

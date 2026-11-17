@@ -21,7 +21,7 @@ const (
 )
 
 // Logger receives progress and outcome messages from the operations of sshops. A caller
-// determines how a message is presented, because sshops does not hold an opinion on color,
+// determines how a message is presented, because sshops does not impose a policy on color,
 // destination stream, or structured capture.
 type Logger interface {
 	Print(level Level, msg string)

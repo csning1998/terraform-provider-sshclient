@@ -20,7 +20,7 @@ func countLockEntries() int {
 }
 
 // One holder at a time, finding cf64638f. A future reference-counted LockForPath could delete
-// an entry while another goroutine still holds its old mutex. Two holders would therefore
+// an entry while another goroutine still locks its old mutex. Two holders would therefore
 // lock different instances for one path. The assertion below counts simultaneous holders directly.
 func TestLockForPathAllowsOnlyOneHolderAtATime(t *testing.T) {
 	const (
@@ -60,9 +60,9 @@ func TestLockForPathAllowsOnlyOneHolderAtATime(t *testing.T) {
 	}
 }
 
-// Churn against a stable holder, finding cf64638f. One goroutine holds a path while many
+// Churn against a stable holder, finding cf64638f. One goroutine locks a path while many
 // others repeatedly acquire and release that same path. A naive reference count reaching
-// zero mid-hold would let a churning caller acquire a second, different mutex instance.
+// zero while the path is locked would let a churning caller acquire a second, different mutex instance.
 func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 	path := t.TempDir() + "/shared-path"
 	var holderActive int32
@@ -87,7 +87,7 @@ func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 		}()
 	}
 
-	// A brief delay lets churners contend against the held lock rather than racing to start
+	// A brief delay lets churners contend against the acquired lock rather than racing to start
 	// after release.
 	time.Sleep(20 * time.Millisecond)
 	atomic.StoreInt32(&holderActive, 0)
@@ -95,7 +95,7 @@ func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 	wg.Wait()
 
 	if atomic.LoadInt32(&violation) != 0 {
-		t.Fatalf("a churning caller acquired path while the stable holder still held it")
+		t.Fatalf("a churning caller acquired path while the stable holder still locked it")
 	}
 }
 
@@ -117,13 +117,13 @@ func TestLockForPathMapReturnsToBaselineAfterRelease(t *testing.T) {
 
 	after := countLockEntries()
 	if after != before {
-		t.Errorf("PathLocks holds %d entries after release; entry count MUST return to the baseline %d observed before this test's paths were acquired", after, before)
+		t.Errorf("PathLocks contains %d entries after release; entry count MUST return to the baseline %d observed before this test's paths were acquired", after, before)
 	}
 }
 
 // Distinct paths do not serialise, the inverse of finding cf64638f. A repair collapsing to one
 // global mutex would destroy the concurrency on which ScanKnownHosts depends. Two goroutines
-// holding different paths MUST be inside their critical sections at the same time.
+// locking different paths MUST be inside their critical sections at the same time.
 func TestLockForPathDistinctPathsRunConcurrently(t *testing.T) {
 	pathA := t.TempDir() + "/path-a"
 	pathB := t.TempDir() + "/path-b"
@@ -147,7 +147,7 @@ func TestLockForPathDistinctPathsRunConcurrently(t *testing.T) {
 	select {
 	case <-bothInside:
 	case <-time.After(2 * time.Second):
-		t.Fatal("goroutine holding a distinct path never entered its critical section; a lock on a different path MUST NOT block it")
+		t.Fatal("goroutine locking a distinct path never entered its critical section; a lock on a different path MUST NOT block it")
 	}
 	close(release)
 	wg.Wait()

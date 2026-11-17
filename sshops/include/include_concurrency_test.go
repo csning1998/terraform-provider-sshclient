@@ -158,7 +158,7 @@ func TestPractitionerContentSurvivesConcurrentIncludeMutation(t *testing.T) {
 	}
 }
 
-// The self-deadlock in round one was a reentrancy defect: a lock held once, then acquired again
+// The self-deadlock in round one was a reentrancy defect: a lock acquired once, then acquired again
 // before release. Every public entry point touching ~/.ssh/config MUST complete within a
 // generous bound, catching a future reentrant lock acquisition loudly rather than hanging.
 func TestConfigLockEntryPointsCompleteWithinTimeout(t *testing.T) {

@@ -28,7 +28,7 @@ const (
 )
 
 // Logger receives progress and outcome messages from the operations of sshops. A caller
-// determines how a message is presented because sshops does not hold an opinion on color,
+// determines how a message is presented because sshops does not impose a policy on color,
 // destination stream, or structured capture.
 type Logger = logging.Logger
 
@@ -38,7 +38,7 @@ type StreamLogger = logging.StreamLogger
 // HostConfigNode is one Host block within a file written by WriteHostConfig.
 type HostConfigNode = hostconfig.Node
 
-// HostConfigSpec carries the policy shared by every node in one WriteHostConfig call.
+// HostConfigSpec contains the policy shared by every node in one WriteHostConfig call.
 type HostConfigSpec = hostconfig.Spec
 
 // KeyExists reports whether a private key file exists at the specified path.
@@ -62,7 +62,7 @@ var AddSSHIncludeDirective = include.AddSSHIncludeDirective
 // RemoveSSHIncludeDirective deletes matching Include directives from home/.ssh/config.
 var RemoveSSHIncludeDirective = include.RemoveSSHIncludeDirective
 
-// HasSSHIncludeDirective reports whether home/.ssh/config already carries the exact "Include <includePath>" line.
+// HasSSHIncludeDirective reports whether home/.ssh/config already contains the exact "Include <includePath>" line.
 var HasSSHIncludeDirective = include.HasSSHIncludeDirective
 
 // ParseHostConfig extracts the fields which RenderHostConfig writes back out of ssh_config content.

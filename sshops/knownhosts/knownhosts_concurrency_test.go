@@ -51,7 +51,7 @@ func TestScanKnownHostsDoesNotSpawnOneGoroutinePerHost(t *testing.T) {
 
 	spike := int(atomic.LoadInt64(&peak)) - baseline
 	if spike > maxConcurrentScans*4 {
-		t.Errorf("goroutine count spiked by %d above baseline while scanning %d hosts; goroutine count MUST stay bounded near maxConcurrentScans (%d) rather than spawning one goroutine per host", spike, n, maxConcurrentScans)
+		t.Errorf("goroutine count spiked by %d above baseline while scanning %d hosts; goroutine count MUST remain bounded near maxConcurrentScans (%d) rather than spawning one goroutine per host", spike, n, maxConcurrentScans)
 	}
 }
 

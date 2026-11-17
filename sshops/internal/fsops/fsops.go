@@ -197,7 +197,7 @@ func AtomicWriteFile(home, path string, data []byte, defaultMode os.FileMode) er
 // directory.
 var configMu sync.Mutex
 
-// WithConfigLock invokes fn while holding exclusive access to home/.ssh/config. That access
+// WithConfigLock invokes fn under exclusive access to home/.ssh/config. That access
 // covers both the parallel resource graph walk inside one Terraform apply and a second
 // terraform process applying a different layer against the same home directory.
 func WithConfigLock(home string, fn func() error) error {
