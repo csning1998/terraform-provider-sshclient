@@ -70,7 +70,7 @@ func RemoveSSHIncludeDirective(home, includePath string) error {
 			return fmt.Errorf("sshops: read %s: %w", configFile, err)
 		}
 
-		// Each kept chunk retains its own original terminator verbatim (see
+		// Each kept chunk retains its own original terminator verbatim (refer to
 		// fsops.SplitConfigLines). The original terminator of a removed line disappears along
 		// with the line. No dangling separator remains on whichever line now ends the file.
 		var kept []string
