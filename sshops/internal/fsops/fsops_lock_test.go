@@ -20,7 +20,7 @@ func countLockEntries() int {
 }
 
 // One holder at a time, finding cf64638f. A future reference-counted LockForPath could delete
-// an entry while another goroutine still locks its old mutex. Two holders would therefore
+// an entry while another goroutine still owns its old mutex. Two holders would therefore
 // lock different instances for one path. The assertion below counts simultaneous holders directly.
 func TestLockForPathAllowsOnlyOneHolderAtATime(t *testing.T) {
 	const (
@@ -60,7 +60,7 @@ func TestLockForPathAllowsOnlyOneHolderAtATime(t *testing.T) {
 	}
 }
 
-// Churn against a stable holder, finding cf64638f. One goroutine locks a path while many
+// Churn against a stable holder, finding cf64638f. One goroutine keeps a path locked while many
 // others repeatedly acquire and release that same path. A naive reference count reaching
 // zero while the path is locked would let a churning caller acquire a second, different mutex instance.
 func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
@@ -95,7 +95,7 @@ func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 	wg.Wait()
 
 	if atomic.LoadInt32(&violation) != 0 {
-		t.Fatalf("a churning caller acquired path while the stable holder still locked it")
+		t.Fatalf("a churning caller acquired path while the stable holder still had it locked")
 	}
 }
 

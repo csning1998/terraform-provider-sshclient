@@ -172,8 +172,8 @@ func TestScanKnownHostsCancellationBoundsWaitAcrossLargeHostList(t *testing.T) {
 	}
 }
 
-// poll=false MUST remain unaffected by the poll timing values: a single-attempt scan excludes
-// every retry-loop change.
+// poll=false MUST remain unaffected by the poll timing values: a single-attempt scan is
+// unaffected by the retry-loop changes.
 func TestScanMultipleHostKeysNonPollPathUnaffectedByPollBudget(t *testing.T) {
 	budget, dial, interval := shrunkPollTiming()
 	addr := startHostKeyServer(t, newEd25519Signer(t))
