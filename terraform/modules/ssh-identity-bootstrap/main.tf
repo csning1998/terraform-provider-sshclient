@@ -5,7 +5,7 @@ locals {
   # configurations.
   enabled_hosts = { for key, host in var.identity_hosts : key => host if host.enabled }
 
-  # The separate ssh-host-bootstrap module holds sshclient_known_host, because
+  # The separate ssh-host-bootstrap module manages sshclient_known_host, because
   # sshclient_known_host requires a live, reachable target. A host entry which leaves
   # known_hosts_path null falls back to the path formula sshclient_known_host itself uses.
   known_hosts_paths = {
