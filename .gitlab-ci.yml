@@ -1,37 +1,44 @@
 ---
 include:
-  - component: $CI_SERVER_FQDN/csning1998-lab/gitlab-ci-with-code-reviewer/core@1.8.0
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/core@1.9.0
     inputs:
-      reviewer_image: $CI_REGISTRY/csning1998-lab/gitlab-ci-with-code-reviewer/reviewer:1.8.0
+      reviewer_image: $CI_REGISTRY/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/reviewer:1.9.0
       review_models:
-        - "claude-sonnet-5.5"
-        - "claude-opus-5.5"
-        - "gemini-3.8-flash"
-        - "azure-gpt-5.4-mini"
+        - 'triage-gemini-helium-medium'
+        - 'triage-gemini-helium-high'
+        - 'correctness-gemini-4-neon-high'
+        - 'correctness-gemini-4-neon-xhigh'
+        - 'iac-ops-gemini-4-neon-high'
+        - 'iac-ops-gemini-4-neon-xhigh'
+        - 'security-gemini-4-neon-high'
+        - 'security-gemini-4-neon-xhigh'
+        - 'generic-gemini-4-neon-high'
+        - 'generic-gemini-4-carbon-high'
       enable_sonarqube: true
       sonar_go_coverage_path: coverage.out
-  - component: $CI_SERVER_FQDN/csning1998-lab/gitlab-ci-with-code-reviewer/iac-terraform@1.8.0
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/iac-terraform@1.9.0
     inputs:
       # CKV_GLB_1, CKV_GLB_3, CKV_GLB_4: require GitLab Premium/Ultimate merge request approval and push rules.
       # CKV_TF_1: enforces commit-pinned Git URLs; modules use immutable semantic versions from GitLab Terraform Registry.
-      checkov_skip: "CKV_GLB_1,CKV_GLB_3,CKV_GLB_4,CKV_TF_1"
-  - component: $CI_SERVER_FQDN/csning1998-lab/gitlab-ci-with-code-reviewer/iac-ansible@1.8.0
+      checkov_skip: 'CKV_GLB_1,CKV_GLB_3,CKV_GLB_4,CKV_TF_1'
+      terraform_test_allow_empty: false
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/iac-ansible@1.9.0
     inputs:
-      ansible_globs: ["ansible/**/*", "ansible.cfg"]
-  - component: $CI_SERVER_FQDN/csning1998-lab/gitlab-ci-with-code-reviewer/lang-go@1.8.0
+      ansible_globs: ['ansible/**/*', 'ansible.cfg']
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/lang-go@1.9.0
     inputs:
-      go_dir: "."
-      go_fmt_path: "."
-      golangci_config: ".gitlab/golangci.yml"
+      go_dir: '.'
+      go_fmt_path: '.'
+      golangci_config: '.gitlab/golangci.yml'
       go_globs:
         [
-          "cmd/**/*.go",
-          "internal/**/*.go",
-          "sshops/**/*.go",
-          "go.mod",
-          "go.sum",
+          'cmd/**/*.go',
+          'internal/**/*.go',
+          'sshops/**/*.go',
+          'go.mod',
+          'go.sum',
         ]
-  - component: $CI_SERVER_FQDN/csning1998-lab/gitlab-ci-with-code-reviewer/auto-tag@1.8.0
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/auto-tag@1.9.0
     inputs:
-      reviewer_image: $CI_REGISTRY/csning1998-lab/gitlab-ci-with-code-reviewer/reviewer:1.8.0
+      reviewer_image: $CI_REGISTRY/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/reviewer:1.9.0
   - local: .gitlab/ci/modules-terraform.yml
