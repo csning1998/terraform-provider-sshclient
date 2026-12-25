@@ -22,6 +22,7 @@ include:
       # CKV_TF_1: enforces commit-pinned Git URLs; modules use immutable semantic versions from GitLab Terraform Registry.
       checkov_skip: 'CKV_GLB_1,CKV_GLB_3,CKV_GLB_4,CKV_TF_1'
       terraform_test_allow_empty: false
+      terraform_test_always_run: true
   - component: $CI_SERVER_FQDN/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/iac-ansible@1.9.0
     inputs:
       ansible_globs: ['ansible/**/*', 'ansible.cfg']
@@ -42,3 +43,51 @@ include:
     inputs:
       reviewer_image: $CI_REGISTRY/$CI_PROJECT_ROOT_NAMESPACE/gitlab-ci-with-code-reviewer/reviewer:1.9.0
   - local: .gitlab/ci/modules-terraform.yml
+
+# Compiles a static linux/amd64 provider binary into a local filesystem mirror for offline terraform init.
+build:provider-mirror:
+  stage: build
+  image: 'golang:1.27-alpine'
+  needs: []
+  interruptible: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+  script:
+    - mkdir -p .tf-mirror/local/csning1998-lab/sshclient/0.0.1/linux_amd64
+    - >-
+      CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build
+      -o .tf-mirror/local/csning1998-lab/sshclient/0.0.1/linux_amd64/terraform-provider-sshclient_v0.0.1
+      ./cmd/terraform-provider-sshclient
+  artifacts:
+    paths:
+      - .tf-mirror
+    expire_in: 1 hour
+
+# Overrides gcwcr test:terraform to inject the local filesystem_mirror for local/csning1998-lab/sshclient.
+# GitLab replaces needs: wholesale; fmt:prepare-pusher and fmt:terraform stay listed explicitly.
+test:terraform:
+  needs:
+    - job: fmt:prepare-pusher
+      artifacts: true
+    - job: fmt:terraform
+      optional: true
+    - job: build:provider-mirror
+      artifacts: true
+  variables:
+    TF_IN_AUTOMATION: 'true'
+    TF_CLI_CONFIG_FILE: '${CI_PROJECT_DIR}/.terraformrc'
+  before_script:
+    - |
+      cat > "${CI_PROJECT_DIR}/.terraformrc" <<EOF
+      provider_installation {
+        filesystem_mirror {
+          path    = "${CI_PROJECT_DIR}/.tf-mirror"
+          include = ["local/csning1998-lab/sshclient"]
+        }
+        direct {
+          exclude = ["local/csning1998-lab/sshclient"]
+        }
+      }
+      EOF
