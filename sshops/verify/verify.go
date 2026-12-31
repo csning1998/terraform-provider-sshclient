@@ -1,5 +1,4 @@
-// Package verify performs strict public-key SSH connection tests against every host
-// declared in the ssh_* configuration files a Terraform apply already wrote.
+// Package verify runs strict public key SSH checks against hosts declared in home/.ssh/ssh_* files.
 package verify
 
 import (
@@ -19,7 +18,6 @@ import (
 var hostLineRe = regexp.MustCompile(`^Host\s+(\S+)`)
 var knownHostsLineRe = regexp.MustCompile(`UserKnownHostsFile\s+(\S+)`)
 
-// VerifyConnectivity performs strict public-key SSH connection tests against hosts in home/.ssh/ssh_*.
 func VerifyConnectivity(home string, out logging.Logger) error {
 	sshDir := filepath.Join(home, ".ssh")
 	entries, err := os.ReadDir(sshDir)

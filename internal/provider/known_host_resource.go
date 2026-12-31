@@ -33,8 +33,6 @@ type knownHostModel struct {
 	ContentHash    types.String `tfsdk:"content_hash"`
 }
 
-// knownHostsHash returns the digest Read compares against the recorded content_hash to detect
-// an out-of-band edit or a host key rotation which a path-only existence check cannot observe.
 func knownHostsHash(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
@@ -114,9 +112,7 @@ func (r *KnownHostResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Only a confirmed-absent file invalidates the resource on a read error. Any other read
-	// error MUST surface as a diagnostic instead of removing state because the next apply
-	// would unnecessarily rescan and overwrite host keys the operator still trusts.
+	// Read surfaces errors other than os.ErrNotExist as diagnostics to avoid rescanning and overwriting trusted host keys on the next apply.
 	content, err := os.ReadFile(data.KnownHostsPath.ValueString())
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -127,9 +123,7 @@ func (r *KnownHostResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 
-	// A hash absent from state models an upgrade from a version predating content_hash, adopting
-	// the current content as the new baseline. A hash present but mismatched models an
-	// out-of-band edit or host key rotation, which Read MUST surface as removed state.
+	// A null content_hash indicates state predating hashing, adopting the current file as the baseline.
 	currentHash := knownHostsHash(content)
 	if !data.ContentHash.IsNull() && data.ContentHash.ValueString() != currentHash {
 		resp.State.RemoveResource(ctx)
@@ -150,9 +144,6 @@ func (r *KnownHostResource) Delete(ctx context.Context, req resource.DeleteReque
 	}
 }
 
-// scanKnownHosts resolves the home directory and the planned hosts list, then delegates
-// scanning to sshops.ScanKnownHosts, setting KnownHostsPath and returning true on success,
-// or appending the error to diags and returning false on failure.
 func (r *KnownHostResource) scanKnownHosts(ctx context.Context, data *knownHostModel, diags *diag.Diagnostics) bool {
 	home, err := os.UserHomeDir()
 	if err != nil {

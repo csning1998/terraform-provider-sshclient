@@ -47,6 +47,18 @@ module "workload_identity_federation" {
   }
 }
 
+module "github_mirror" {
+  source  = "gitlab.com/csning1998-lab/provisioner-github-mirror/gitlab"
+  version = "0.4.0"
+
+  gitlab_project_id = module.provisioner_gitlab_project.project_id
+
+  github_repository = {
+    name  = "terraform-provider-sshclient"
+    owner = var.github_owner
+  }
+}
+
 # The removed block drops module.code_reviewer from the state and leaves the reviewer CI variables managed by ./governance of parent-group-governance in place.
 removed {
   from = module.code_reviewer

@@ -11,9 +11,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// A reader observing a file mid-write, absent atomic replacement, sees either nothing, a
-// partial prefix, or a mix of two versions. This assertion confirms AtomicWriteFile itself
-// prevents a torn read of ssh_<config_name> written by Write within one process.
 func TestWriteHostConfigWritesNeverTornUnderConcurrentRewrite(t *testing.T) {
 	home := t.TempDir()
 	spec := Spec{Nodes: nodesFixture(), IdentityFile: "/key", KnownHostsFile: "/known"}

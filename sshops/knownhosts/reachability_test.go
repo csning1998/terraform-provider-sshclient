@@ -12,8 +12,7 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// syncBuffer serializes concurrent writes. WaitForHostsReachable logs from one goroutine per
-// host, and bytes.Buffer alone is not safe for concurrent use.
+// syncBuffer serializes concurrent log writes emitted per host by WaitForHostsReachable.
 type syncBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -31,7 +30,6 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// TestWaitForHostsReachableNoHostsErrors mirrors the empty-input contract of ScanKnownHosts.
 func TestWaitForHostsReachableNoHostsErrors(t *testing.T) {
 	err := WaitForHostsReachable(context.Background(), nil, testBudget, testDialTimeout, testInterval, testutil.DiscardLogger())
 	if err == nil || !strings.Contains(err.Error(), "no hosts provided") {
@@ -39,8 +37,6 @@ func TestWaitForHostsReachableNoHostsErrors(t *testing.T) {
 	}
 }
 
-// TestWaitForHostsReachableSucceedsAgainstReachableHosts confirms the success path returns nil
-// once every host completes an SSH handshake, regardless of duplicate entries in the list.
 func TestWaitForHostsReachableSucceedsAgainstReachableHosts(t *testing.T) {
 	budget, dial, interval := shrunkPollTiming()
 	addr := startHostKeyServer(t, newEd25519Signer(t))
@@ -51,9 +47,6 @@ func TestWaitForHostsReachableSucceedsAgainstReachableHosts(t *testing.T) {
 	}
 }
 
-// TestWaitForHostsReachableAggregatedErrorNamesFailedHosts reproduces the review finding that
-// the aggregated error surfaces only a failure count. The message MUST name the failed host,
-// letting a caller distinguish a DNS failure from a handshake timeout or a refused connection.
 func TestWaitForHostsReachableAggregatedErrorNamesFailedHosts(t *testing.T) {
 	budget, dial, interval := shrunkPollTiming()
 	okAddr := startHostKeyServer(t, newEd25519Signer(t))
@@ -68,9 +61,6 @@ func TestWaitForHostsReachableAggregatedErrorNamesFailedHosts(t *testing.T) {
 	}
 }
 
-// TestWaitForHostsReachableCancellationMarksUnlaunchedHostsFailed reproduces the review finding
-// that a host whose goroutine never launched keeps a nil errs entry, indistinguishable from
-// success. maxConcurrentScans silent hosts hold every semaphore slot, forcing the extra hosts.
 func TestWaitForHostsReachableCancellationMarksUnlaunchedHostsFailed(t *testing.T) {
 	addr := startSilentServer(t)
 	const extra = 2

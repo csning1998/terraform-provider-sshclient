@@ -11,9 +11,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// A reader observing a file mid-write, absent atomic replacement, sees either nothing, a
-// partial prefix, or a mix of two versions. This assertion confirms AtomicWriteFile itself
-// prevents a torn read of the private key file written by GenerateKey within one process.
 func TestGenerateKeyWritesNeverTornUnderConcurrentRewrite(t *testing.T) {
 	home := t.TempDir()
 	if _, err := GenerateKey(home, "id_test", "ed25519", false, testutil.DiscardLogger()); err != nil {

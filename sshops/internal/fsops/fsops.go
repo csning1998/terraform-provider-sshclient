@@ -1,6 +1,4 @@
-// Package fsops provides the filesystem and validation primitives every sshops subpackage
-// shares. Go requires an exported name to cross a package boundary, and none of these
-// symbols are part of the external sshops API.
+// Package fsops exports shared filesystem and validation primitives for internal sshops subpackages.
 package fsops
 
 import (
@@ -11,8 +9,7 @@ import (
 	"sync"
 )
 
-// ValidateName rejects an empty name, a path separator, and a "." or ".." segment. Each
-// rejected character lets a caller-supplied name escape home/.ssh through filepath.Join.
+// ValidateName rejects empty names, separators, and relative segments to prevent escaping home/.ssh via filepath.Join.
 func ValidateName(kind, name string) error {
 	if name == "" {
 		return fmt.Errorf("sshops: %s must not be empty", kind)
@@ -26,8 +23,7 @@ func ValidateName(kind, name string) error {
 	return nil
 }
 
-// ValidateNoLineBreak rejects a newline or carriage return. Either character lets a value
-// rendered into ssh_config inject a directive of its own.
+// ValidateNoLineBreak rejects newline and carriage return characters to prevent ssh_config directive injection.
 func ValidateNoLineBreak(kind, value string) error {
 	if strings.ContainsAny(value, "\n\r") {
 		return fmt.Errorf("sshops: %s must not contain a newline or carriage return", kind)
@@ -35,9 +31,7 @@ func ValidateNoLineBreak(kind, value string) error {
 	return nil
 }
 
-// ValidateHome rejects an empty home directory. os.UserHomeDir() returns "" with a nil error
-// when $HOME is itself the empty string. filepath.Join("", ".ssh") then silently resolves to
-// the relative path ".ssh" in the working directory of the caller instead of failing.
+// ValidateHome rejects an empty home because os.UserHomeDir returns "" with a nil error when $HOME is empty.
 func ValidateHome(home string) error {
 	if home == "" {
 		return fmt.Errorf("sshops: home directory must not be empty")
@@ -45,8 +39,6 @@ func ValidateHome(home string) error {
 	return nil
 }
 
-// ExpandTildePath resolves a "~/"-prefixed path against home, and returns path unchanged
-// for every other form.
 func ExpandTildePath(home, path string) string {
 	if strings.HasPrefix(path, "~/") {
 		return filepath.Join(home, path[2:])
@@ -54,9 +46,7 @@ func ExpandTildePath(home, path string) string {
 	return path
 }
 
-// SplitConfigLines splits content on "\n". Each chunk retains its own original terminator
-// ("\n" or "\r\n") verbatim, except a possible final chunk with no trailing newline. A subset
-// of the chunks concatenated unmodified reproduces the original bytes of those lines exactly.
+// SplitConfigLines preserves each line terminator verbatim to allow untouched lines to round trip byte for byte.
 func SplitConfigLines(content string) []string {
 	var lines []string
 	start := 0
@@ -72,9 +62,7 @@ func SplitConfigLines(content string) []string {
 	return lines
 }
 
-// ConfineToHome rejects a target outside home. A managed path (e.g. ~/.ssh/config) MUST
-// resolve within the home directory even when the path itself is a symlink, to support
-// dotfiles checked out elsewhere under ~.
+// ConfineToHome restricts symlink targets to home to support dotfiles checked out under the home directory.
 func ConfineToHome(home, target string) error {
 	absHome, err := filepath.Abs(home)
 	if err != nil {
@@ -90,20 +78,15 @@ func ConfineToHome(home, target string) error {
 	return nil
 }
 
-// refCountedMutex pairs a mutex with a count of current holders. LockForPath removes the map
-// entry once the count returns to zero.
 type refCountedMutex struct {
 	mu   sync.Mutex
 	refs int
 }
 
-// PathLocks serializes concurrent writers targeting one file path within this process.
-// pathLocksMu guards the membership of PathLocks and the refs field of every refCountedMutex
-// as one unit. Every reference remains counted before its entry could be deleted.
+// PathLocks serializes per path writes within one process, with pathLocksMu guarding membership and reference counts atomically.
 var PathLocks sync.Map
 var pathLocksMu sync.Mutex
 
-// LockForPath acquires the process-local lock for path, and returns the release function.
 func LockForPath(path string) func() {
 	pathLocksMu.Lock()
 	var entry *refCountedMutex
@@ -129,9 +112,7 @@ func LockForPath(path string) func() {
 	}
 }
 
-// AtomicWriteFile replaces path with data through a temporary file and os.Rename. A reader
-// never observes a partially written file. A symlink at path is written through to its
-// destination, confined to the home directory. Refer to ConfineToHome for the limits of the confinement.
+// AtomicWriteFile replaces path via rename and writes through symlinks confined to home.
 func AtomicWriteFile(home, path string, data []byte, defaultMode os.FileMode) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -192,14 +173,9 @@ func AtomicWriteFile(home, path string, data []byte, defaultMode os.FileMode) er
 	return nil
 }
 
-// configMu serializes home/.ssh/config access across goroutines within this process. lockFile
-// additionally serializes access across separate terraform processes sharing the same home
-// directory.
 var configMu sync.Mutex
 
-// WithConfigLock invokes fn while holding exclusive access to home/.ssh/config. That access
-// covers both the parallel resource graph walk inside one Terraform apply and a second
-// terraform process applying a different layer against the same home directory.
+// WithConfigLock serializes home/.ssh/config access across both goroutines and separate Terraform processes.
 func WithConfigLock(home string, fn func() error) error {
 	configMu.Lock()
 	defer configMu.Unlock()

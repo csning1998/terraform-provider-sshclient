@@ -31,9 +31,7 @@ func boolAttribute(t *testing.T, s schema.Schema, name string) schema.BoolAttrib
 	return boolAttr
 }
 
-// Every optional boolean must resolve to a concrete state value.
-// Omitting both Computed and a default leaves the attribute null,
-// rendering plan output inconsistently with sibling boolean attributes.
+// Optional booleans require Computed and a default to avoid null state values.
 func TestOptionalBooleansCarryComputedDefaults(t *testing.T) {
 	cases := []struct {
 		resourceName string
@@ -68,8 +66,6 @@ func assertOptionalBooleanCarriesComputedDefault(t *testing.T, s schema.Schema, 
 	}
 }
 
-// A schema attribute without a description leaves its description field empty in the
-// registry documentation.
 func TestEveryAttributeCarriesADescription(t *testing.T) {
 	resources := map[string]resource.Resource{
 		"sshclient_known_host":     NewKnownHostResource(),

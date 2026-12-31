@@ -103,8 +103,7 @@ func (r *IdentityKeyResource) Create(ctx context.Context, req resource.CreateReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Updating is unreachable in practice because name and algorithm carry RequiresReplace and
-// are the only attributes a practitioner can configure on this resource.
+// Update is unreachable since name and algorithm are the only configurable attributes and both require replacement.
 func (r *IdentityKeyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data identityKeyModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -118,9 +117,7 @@ func (r *IdentityKeyResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	// Only a confirmed-absent key file invalidates the pair. Any other stat error MUST
-	// surface as a diagnostic instead. Removing state within Read would regenerate an
-	// existing key, invalidating the half already installed on remote hosts.
+	// Read surfaces stat errors other than os.ErrNotExist as diagnostics to avoid regenerating a key pair already installed on remote hosts.
 	if _, err := os.Stat(data.PrivateKeyPath.ValueString()); err != nil {
 		if !os.IsNotExist(err) {
 			resp.Diagnostics.AddError("sshclient_identity_key: stat private key", err.Error())
@@ -140,9 +137,7 @@ func (r *IdentityKeyResource) Read(ctx context.Context, req resource.ReadRequest
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// ImportState recovers a resource whose Create failed after generating the key file but before
-// state was persisted, or whose state file was lost, detecting the algorithm from the key
-// material instead of requiring a separate practitioner-supplied value.
+// ImportState detects the algorithm from the public key material to recover state without requiring caller input.
 func (r *IdentityKeyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	home, err := os.UserHomeDir()
 	if err != nil {

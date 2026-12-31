@@ -1,5 +1,3 @@
-// Package testutil provides test fixtures shared across every sshops subpackage test suite:
-// a discard logger, permission-mode and empty-tree assertions, and a concurrent-caller barrier.
 package testutil
 
 import (
@@ -15,23 +13,16 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/logging"
 )
 
-// PractitionerConfig is a config block an operator plausibly wrote by hand. Tests across
-// packages use PractitionerConfig to assert that a write preserves content the package
-// itself did not generate.
 const PractitionerConfig = "Host manual\n  HostName 10.0.0.9\n  User operator\n"
 
-// DiscardLogger returns a logging.Logger which discards every message.
 func DiscardLogger() logging.StreamLogger {
 	return logging.StreamLogger{Out: io.Discard, ErrOut: io.Discard}
 }
 
-// LoggerTo returns a logging.Logger which routes Info/Step/Task/Warn/OK messages to out and
-// Error messages to errOut. A test inspects what each stream received through out and errOut.
 func LoggerTo(out, errOut io.Writer) logging.StreamLogger {
 	return logging.StreamLogger{Out: out, ErrOut: errOut}
 }
 
-// SkipWhenRoot skips t, because a permission-denied assertion cannot apply to the root user.
 func SkipWhenRoot(t *testing.T) {
 	t.Helper()
 	if os.Geteuid() == 0 {
@@ -39,7 +30,6 @@ func SkipWhenRoot(t *testing.T) {
 	}
 }
 
-// AssertMode fails t unless the file at path carries permission bits want.
 func AssertMode(t *testing.T, path string, want os.FileMode) {
 	t.Helper()
 	info, err := os.Stat(path)
@@ -51,7 +41,6 @@ func AssertMode(t *testing.T, path string, want os.FileMode) {
 	}
 }
 
-// AssertNoFilesUnder fails t if home contains any regular file.
 func AssertNoFilesUnder(t *testing.T, home string) {
 	t.Helper()
 	err := filepath.WalkDir(home, func(path string, entry os.DirEntry, err error) error {
@@ -68,9 +57,6 @@ func AssertNoFilesUnder(t *testing.T, home string) {
 	}
 }
 
-// OutsideBoundaryTarget seeds a file outside the home directory and a symlink at linkPath
-// pointing at the seeded file. The pair models an attacker-controlled or stale link escaping
-// a confinement boundary.
 func OutsideBoundaryTarget(t *testing.T, home, linkPath string) (target string, original string) {
 	t.Helper()
 	outsideDir := filepath.Join(filepath.Dir(home), "outside-"+filepath.Base(home))
@@ -91,9 +77,6 @@ func OutsideBoundaryTarget(t *testing.T, home, linkPath string) (target string, 
 	return target, original
 }
 
-// AssertCWDHasNoSSHDir fails t if the current working directory carries a .ssh subdirectory.
-// That subdirectory signals that a call meant to reject an empty home directory wrote into
-// the working directory instead.
 func AssertCWDHasNoSSHDir(t *testing.T) {
 	t.Helper()
 	wd, err := os.Getwd()
@@ -105,7 +88,6 @@ func AssertCWDHasNoSSHDir(t *testing.T) {
 	}
 }
 
-// ReadFileString reads path and fails t on any error.
 func ReadFileString(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -115,9 +97,7 @@ func ReadFileString(t *testing.T, path string) string {
 	return string(data)
 }
 
-// PollForTornRead reads path under home/.ssh until ctx expires and applies assert to each
-// successful read. ENOENT is expected only before the first write lands. Atomic replacement
-// never unlinks the target, and an absent-after-present transition counts as a failure.
+// PollForTornRead treats os.ErrNotExist after a prior successful read as an atomic replacement failure.
 func PollForTornRead(ctx context.Context, home, name string, assert func(data []byte) error) error {
 	sshDir := home + "/.ssh"
 	seenPresent := false
@@ -144,8 +124,6 @@ func errFileDisappearedAfterPresent(name string) error {
 	return fmt.Errorf("%s disappeared after being observed present; atomic replacement MUST NOT unlink the target", name)
 }
 
-// RunConcurrently releases every caller from one barrier to maximise interleaving of the
-// read-modify-write sequences under test.
 func RunConcurrently(t *testing.T, callers int, fn func(i int)) {
 	t.Helper()
 	start := make(chan struct{})

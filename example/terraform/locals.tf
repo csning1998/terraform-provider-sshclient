@@ -1,7 +1,6 @@
 
 locals {
-  # Illustrates the service catalog shape a consuming project typically declares: nested by
-  # service, then component, matching the global_topology_identity structure inside platform.
+  # Mirrors the nested service and component shape of global_topology_identity in platform.
   service_catalog = {
     harbor-origin = {
       frontend = {
@@ -28,8 +27,7 @@ locals {
     }
     talos = {
       worker = {
-        # Talos Linux administration occurs exclusively through talosctl over gRPC with
-        # mTLS because the operating system omits an SSH daemon.
+        # Talos Linux omits an SSH daemon and uses talosctl over gRPC with mTLS.
         nodes = [
           { alias = "talos-worker-0", hostname = "192.168.122.70", user = "operator" },
           { alias = "talos-worker-1", hostname = "192.168.122.71", user = "operator" },
@@ -39,8 +37,7 @@ locals {
     }
   }
 
-  # Flattens the two-level catalog into the flat project-service-component key convention
-  # local.hosts below expects, mirroring the cluster_name construction inside platform.
+  # Matches the cluster_name key format expected in platform.
   flattened_catalog = merge([
     for service, components in local.service_catalog : {
       for component, spec in components :
@@ -48,14 +45,12 @@ locals {
     }
   ]...)
 
-  # Every catalog entry appears in local.hosts. Only these keys opt into real SSH access.
   ssh_enabled_keys = toset([
     "platform-harbor-origin-frontend",
     "platform-etcd-cluster",
   ])
 
-  # The etcd cluster network is host-only and rebuilt often. Relaxing strict host key checking
-  # avoids a manual known_hosts edit on every rebuild for this one cluster.
+  # Disables strict host key checking to avoid manual known_hosts edits across frequent etcd rebuilds on a host only network.
   strict_host_key_checking_disabled_keys = toset([
     "platform-etcd-cluster",
   ])
@@ -67,9 +62,7 @@ locals {
     })
   }
 
-  # Modules ssh-identity-bootstrap and ssh-host-bootstrap declare dedicated hosts variable
-  # schemas which match the internal resource requirements of each module. An attribute omitted
-  # from a local declaration SHALL evaluate to the optional() default value which the module schema defines.
+  # Projects only the fields required by each module schema to let omitted attributes fall back to optional() defaults.
   identity_hosts = {
     for key, spec in local.hosts : key => {
       enabled                  = spec.enabled

@@ -12,9 +12,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// os.UserHomeDir() returns "" with a nil error when $HOME is the empty string, a real
-// misconfiguration. An empty home directory MUST be rejected instead of silently falling
-// back to the current working directory.
 func TestGenerateKeyRejectsEmptyHome(t *testing.T) {
 	t.Chdir(t.TempDir())
 
@@ -35,16 +32,13 @@ func TestGenerateKeyRejectsTraversalInKeyName(t *testing.T) {
 	}
 }
 
-// GenerateKey writes a private key and a public key as two separate operations. A failure
-// between the two writes MUST NOT leave the key pair partial. The resulting
-// delete-and-regenerate cycle would install an untrusted key in the remote.
 func TestGenerateKeyLeavesNoPartialPairWhenPublicKeyWriteFails(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")
 	if err := os.MkdirAll(sshDir, 0o700); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	// A directory occupying the public key path forces the second write to fail.
+	// A directory at the public key path forces the second write to fail.
 	if err := os.Mkdir(filepath.Join(sshDir, "id_test.pub"), 0o700); err != nil {
 		t.Fatalf("mkdir public key placeholder: %v", err)
 	}
@@ -101,8 +95,6 @@ func TestGenerateKeyOverwriteReplacesBothHalves(t *testing.T) {
 	}
 }
 
-// A refused overwrite MUST leave the existing pair untouched rather than deleting one half
-// before discovering the refusal.
 func TestGenerateKeyRefusedOverwriteLeavesExistingPairIntact(t *testing.T) {
 	home := t.TempDir()
 	path, err := GenerateKey(home, "id_test", "ed25519", false, testutil.DiscardLogger())
@@ -124,9 +116,6 @@ func TestGenerateKeyRefusedOverwriteLeavesExistingPairIntact(t *testing.T) {
 	}
 }
 
-// Terraform applies resource instances in parallel. Two instances naming the same key MUST NOT
-// interleave into a private key and a public key drawn from different keypairs. Repeated rounds
-// keep the assertion deterministic rather than dependent on one scheduling outcome.
 func TestGenerateKeyConcurrentSameNameYieldsMatchingPair(t *testing.T) {
 	const (
 		rounds  = 25
@@ -164,8 +153,6 @@ func TestGenerateKeyRejectsUnsupportedAlgorithmBeforeWriting(t *testing.T) {
 	testutil.AssertNoFilesUnder(t, home)
 }
 
-// assertKeyPairMatches derives the public key from the private half and compares the result
-// against the written .pub file, detecting halves left over from different generations.
 func assertKeyPairMatches(t *testing.T, privatePath string) {
 	t.Helper()
 	signer, err := ssh.ParsePrivateKey([]byte(testutil.ReadFileString(t, privatePath)))

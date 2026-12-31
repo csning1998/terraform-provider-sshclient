@@ -13,9 +13,6 @@ func nodesFixture() []Node {
 	return []Node{{Alias: "node-0", Hostname: "10.0.0.1", User: "operator"}}
 }
 
-// os.UserHomeDir() returns "" with a nil error when $HOME is the empty string, a real
-// misconfiguration. An empty home directory MUST be rejected instead of silently falling
-// back to the current working directory.
 func TestWriteHostConfigRejectsEmptyHome(t *testing.T) {
 	t.Chdir(t.TempDir())
 	spec := Spec{Nodes: nodesFixture(), IdentityFile: "/key", KnownHostsFile: "/known"}
@@ -26,9 +23,6 @@ func TestWriteHostConfigRejectsEmptyHome(t *testing.T) {
 	testutil.AssertCWDHasNoSSHDir(t)
 }
 
-// A newline inside any rendered field injects arbitrary directives into ssh_config, in which
-// a ProxyCommand entry reaches command execution on the machine of the operator. ssh_config
-// defines no mechanism for neutralizing an embedded newline. Every field MUST be rejected outright.
 func TestWriteHostConfigRejectsNewlineInEveryField(t *testing.T) {
 	injection := "10.0.0.1\n  ProxyCommand /bin/sh -c curl-attacker"
 	cases := map[string]Spec{
@@ -53,8 +47,6 @@ func TestWriteHostConfigRejectsNewlineInEveryField(t *testing.T) {
 	}
 }
 
-// A carriage return terminates a directive for OpenSSH just as a newline does, opening the
-// same injection path as TestWriteHostConfigRejectsNewlineInEveryField.
 func TestWriteHostConfigRejectsCarriageReturnInField(t *testing.T) {
 	home := t.TempDir()
 	spec := Spec{Nodes: []Node{{Alias: "ok", Hostname: "10.0.0.1\r  ProxyCommand evil", User: "operator"}}}
@@ -64,8 +56,6 @@ func TestWriteHostConfigRejectsCarriageReturnInField(t *testing.T) {
 	}
 }
 
-// configName reaches filepath.Join unvalidated. A traversal sequence therefore escapes ~/.ssh
-// and overwrites an arbitrary file which the operator can write.
 func TestWriteHostConfigRejectsTraversalInConfigName(t *testing.T) {
 	for _, configName := range []string{"../escaped", "../../escaped", "sub/escaped", "..", ""} {
 		t.Run(configName, func(t *testing.T) {
@@ -79,8 +69,6 @@ func TestWriteHostConfigRejectsTraversalInConfigName(t *testing.T) {
 	}
 }
 
-// A config carrying no Host block does not contribute anything to ~/.ssh/config yet still
-// occupies an Include directive, which hides the configuration mistake from the operator.
 func TestWriteHostConfigRejectsEmptyNodeList(t *testing.T) {
 	home := t.TempDir()
 
@@ -90,8 +78,6 @@ func TestWriteHostConfigRejectsEmptyNodeList(t *testing.T) {
 	testutil.AssertNoFilesUnder(t, home)
 }
 
-// An empty field renders a directive with no value, which OpenSSH rejects when parsing the
-// whole file, disabling every Host block the file carries.
 func TestWriteHostConfigRejectsEmptyFields(t *testing.T) {
 	cases := map[string]Spec{
 		"alias":            {Nodes: []Node{{Alias: "", Hostname: "10.0.0.1", User: "operator"}}, IdentityFile: "/key", KnownHostsFile: "/known"},
@@ -111,7 +97,6 @@ func TestWriteHostConfigRejectsEmptyFields(t *testing.T) {
 	}
 }
 
-// ssh resolves a repeated alias to the first matching block, silently discarding the second.
 func TestWriteHostConfigRejectsDuplicateAliases(t *testing.T) {
 	home := t.TempDir()
 	spec := Spec{
@@ -147,8 +132,6 @@ func TestWriteHostConfigLeavesNoTemporaryFiles(t *testing.T) {
 	}
 }
 
-// An operator may symlink a managed config into a dotfiles repository. An atomic replace MUST
-// write through the link rather than over the link.
 func TestWriteHostConfigPreservesSymlinkedTarget(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")
@@ -206,7 +189,6 @@ func TestWriteHostConfigOverwritesPreviousContentEntirely(t *testing.T) {
 	}
 }
 
-// This test applies the same confinement requirement to the ssh_<config_name> target of Write.
 func TestWriteHostConfigRejectsSymlinkEscapingHome(t *testing.T) {
 	home := t.TempDir()
 	linkPath := filepath.Join(home, ".ssh", "ssh_cluster")

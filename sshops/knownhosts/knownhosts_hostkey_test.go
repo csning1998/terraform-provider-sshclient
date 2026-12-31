@@ -20,9 +20,7 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// startHostKeyServer accepts handshakes on an ephemeral port and presents signer as its host
-// key. The handshake fails at authentication, which is past the point where a scanning client
-// has already received the host key.
+// startHostKeyServer fails at authentication after presenting signer during the handshake.
 func startHostKeyServer(t *testing.T, signer ssh.Signer) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -34,8 +32,6 @@ func startHostKeyServer(t *testing.T, signer ssh.Signer) string {
 	return listener.Addr().String()
 }
 
-// serveHostKey drives the accept loop for a listener which the caller owns, which lets a test
-// bind a specific address family before attaching the handshake behaviour.
 func serveHostKey(t *testing.T, listener net.Listener, signer ssh.Signer) {
 	t.Helper()
 	cfg := &ssh.ServerConfig{
@@ -113,8 +109,6 @@ func TestFetchSingleHostKeyHonoursExplicitPort(t *testing.T) {
 	}
 }
 
-// A known_hosts entry for a non-default port MUST use the OpenSSH "[host]:port" address form,
-// which is the only form ssh matches against when connecting to the port.
 func TestFetchSingleHostKeyBracketsNonDefaultPort(t *testing.T) {
 	addr := startHostKeyServer(t, newEd25519Signer(t))
 	host, port, err := net.SplitHostPort(addr)
@@ -171,9 +165,6 @@ func TestScanKnownHostsWritesOwnerOnlyMode(t *testing.T) {
 	testutil.AssertMode(t, filepath.Join(home, ".ssh", "known_hosts_myconfig"), 0o600)
 }
 
-// An abrupt close before any key exchange MUST NOT yield a line. The HostKeyCallback is never
-// invoked. captured remains nil. fetchSingleHostKey MUST NOT confuse this close with a
-// successfully captured key.
 func TestFetchSingleHostKeyYieldsNoLineWhenConnectionClosesBeforeKeyExchange(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

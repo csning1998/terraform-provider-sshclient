@@ -1,6 +1,4 @@
-// Package provider implements the sshclient Terraform provider which manages
-// local SSH client state including known_hosts records, identity keypairs,
-// and ssh_config directives for provisioned hosts.
+// Package provider implements the sshclient Terraform provider for local SSH client state.
 package provider
 
 import (
@@ -14,7 +12,6 @@ import (
 
 var _ provider.Provider = &SSHClientProvider{}
 
-// New instantiates a provider factory function compatible with providerserver.Serve.
 func New() func() provider.Provider {
 	return func() provider.Provider {
 		return &SSHClientProvider{}

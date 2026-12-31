@@ -86,9 +86,7 @@ func (r *ReachabilityResource) Create(ctx context.Context, req resource.CreateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update MUST NOT be reachable because every configurable attribute enforces RequiresReplace.
-// A future schema change lifting RequiresReplace could still route an update call here.
-// Update returns an error diagnostic instead of writing state derived from an unknown id.
+// Update returns a diagnostic to guard against a future schema change removing RequiresReplace from an attribute.
 func (r *ReachabilityResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
 	resp.Diagnostics.AddError(
 		"sshclient_reachability: update not supported",
@@ -96,8 +94,7 @@ func (r *ReachabilityResource) Update(_ context.Context, _ resource.UpdateReques
 	)
 }
 
-// Read is a no-op. Historical reachability status is not persisted in state.
-// Target host verification MUST occur exclusively during resource creation.
+// Read leaves state untouched since reachability is verified solely during resource creation.
 func (r *ReachabilityResource) Read(_ context.Context, _ resource.ReadRequest, _ *resource.ReadResponse) {
 }
 

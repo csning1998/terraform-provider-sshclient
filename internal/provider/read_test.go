@@ -12,8 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// stateFor materialises a tfsdk.State carrying model, the only mechanism available for driving
-// the Read method of a resource without a live Terraform process.
 func stateFor(t *testing.T, r resource.Resource, model any) tfsdk.State {
 	t.Helper()
 	ctx := context.Background()
@@ -42,8 +40,6 @@ func stateIsRemoved(resp *resource.ReadResponse) bool {
 	return resp.State.Raw.IsNull()
 }
 
-// A private key cannot be recovered from its public half. Losing either file MUST drop the
-// resource from state, allowing the next apply to regenerate a complete pair.
 func TestIdentityKeyReadRemovesStateOnPartialPair(t *testing.T) {
 	cases := []string{"private", "public", "both"}
 	for _, missing := range cases {
@@ -85,8 +81,6 @@ func TestIdentityKeyReadRetainsStateWhenBothHalvesPresent(t *testing.T) {
 	}
 }
 
-// A host config file edited out of band MUST surface as drift rather than being reported as
-// converged merely because the path still exists.
 func TestHostConfigReadDetectsOutOfBandEdit(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "ssh_cluster")

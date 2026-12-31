@@ -12,8 +12,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// startSilentServer accepts connections and never speaks the SSH protocol. The server models a
-// port held open by an unrelated service or a host mid-boot.
 func startSilentServer(t *testing.T) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -40,9 +38,6 @@ func startSilentServer(t *testing.T) string {
 	return listener.Addr().String()
 }
 
-// net.DialTimeout bounds only the TCP connection. A server which completes the connection and
-// then remains silent leaves the SSH handshake without any deadline, hanging the apply for as
-// long as the peer holds the socket open.
 func TestFetchSingleHostKeyBoundsTheHandshake(t *testing.T) {
 	addr := startSilentServer(t)
 
@@ -68,8 +63,6 @@ func TestFetchSingleHostKeyRejectsEmptyHost(t *testing.T) {
 	}
 }
 
-// An IPv6 literal carries colons of its own. A port MUST therefore be detected through
-// net.SplitHostPort rather than by searching for a colon.
 func TestFetchSingleHostKeyHandlesIPv6Literals(t *testing.T) {
 	listener, err := net.Listen("tcp", "[::1]:0")
 	if err != nil {
@@ -103,8 +96,6 @@ func TestScanKnownHostsRejectsEmptyHostEntry(t *testing.T) {
 	}
 }
 
-// The written file is compared against state. An ordering which follows goroutine completion
-// rather than the host list supplied by the caller therefore reports drift on every apply.
 func TestScanKnownHostsWritesHostsInInputOrder(t *testing.T) {
 	home := t.TempDir()
 	var addrs []string
@@ -144,9 +135,7 @@ func TestScanKnownHostsRecordsEachDistinctHostOnce(t *testing.T) {
 	}
 }
 
-// skipIfPort22Reachable guards the two tests below against a sandbox hosting an SSH daemon on
-// the loopback default port, which would invalidate the "both dials fail identically"
-// assumption on which those tests rely.
+// skipIfPort22Reachable skips tests when a local daemon already listens on loopback port 22.
 func skipIfPort22Reachable(t *testing.T) {
 	t.Helper()
 	conn, err := net.DialTimeout("tcp", "127.0.0.1:22", 300*time.Millisecond)
@@ -156,8 +145,6 @@ func skipIfPort22Reachable(t *testing.T) {
 	}
 }
 
-// An implicit port and an explicit ":22" MUST resolve to the identical dial target, the
-// precondition on which the deduplication defect below depends.
 func TestFetchSingleHostKeyImplicitAndExplicitDefaultPortDialTheSameAddress(t *testing.T) {
 	skipIfPort22Reachable(t)
 
@@ -174,9 +161,6 @@ func TestFetchSingleHostKeyImplicitAndExplicitDefaultPortDialTheSameAddress(t *t
 	}
 }
 
-// "127.0.0.1" and "127.0.0.1:22" name the same real endpoint. Deduplication by exact string
-// equality attempts both, reporting two failures, whereas a port-aware comparison would attempt
-// the endpoint once and report one.
 func TestScanKnownHostsDeduplicatesImplicitAndExplicitDefaultPortForms(t *testing.T) {
 	skipIfPort22Reachable(t)
 	home := t.TempDir()
@@ -201,8 +185,6 @@ func TestScanKnownHostsCreatesSSHDirectoryWithOwnerOnlyMode(t *testing.T) {
 	testutil.AssertMode(t, filepath.Join(home, ".ssh"), 0o700)
 }
 
-// An unbounded goroutine per host exhausts file descriptors on a large catalog. The scan MUST
-// complete rather than failing on descriptor limits.
 func TestScanKnownHostsHandlesLargeHostLists(t *testing.T) {
 	if testing.Short() {
 		t.Skip("large host list scan is skipped under -short")

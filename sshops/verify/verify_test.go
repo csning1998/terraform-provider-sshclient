@@ -12,7 +12,7 @@ import (
 )
 
 func TestVerifyConnectivityMissingSSHDir(t *testing.T) {
-	home := t.TempDir() // .ssh not created
+	home := t.TempDir()
 	err := VerifyConnectivity(home, logging.StreamLogger{Out: io.Discard, ErrOut: io.Discard})
 	if err == nil {
 		t.Fatal("VerifyConnectivity with a missing .ssh directory returned a nil error; an error MUST be returned")
@@ -77,7 +77,6 @@ func TestVerifyConnectivityExpandedKnownHostsProceedsPastMissingCheck(t *testing
 	if err := os.WriteFile(knownHostsFile, []byte(""), 0o600); err != nil {
 		t.Fatalf("write known_hosts: %v", err)
 	}
-	// "~/.ssh/known_hosts_1" expands via expandTildePath(home, ...) to knownHostsFile.
 	content := "Host nonexistent-host-for-test\n  UserKnownHostsFile ~/.ssh/known_hosts_1\n"
 	if err := os.WriteFile(filepath.Join(sshDir, "ssh_1"), []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
@@ -85,8 +84,6 @@ func TestVerifyConnectivityExpandedKnownHostsProceedsPastMissingCheck(t *testing
 
 	var out, errOut bytes.Buffer
 	err := VerifyConnectivity(home, logging.StreamLogger{Out: &out, ErrOut: &errOut})
-	// Because the connection to a nonexistent host still fails, an overall error is expected.
-	// The assertions below isolate which code path produced the error.
 	if err == nil {
 		t.Fatal("VerifyConnectivity returned a nil error; an error MUST be returned because connection to a nonexistent host MUST fail")
 	}
@@ -132,8 +129,7 @@ func TestVerifyConnectivityAggregatesFailureAcrossMultipleFiles(t *testing.T) {
 	if err := os.WriteFile(knownHostsFile, []byte(""), 0o600); err != nil {
 		t.Fatalf("write known_hosts: %v", err)
 	}
-	// The ssh_1_nohosts/ssh_2_missingkh names ensure the sorted order from os.ReadDir processes
-	// the passing config before the failing one. The assertion therefore remains deterministic.
+	// Numeric prefixes force os.ReadDir to process the passing file before the failing file.
 	noHostsContent := "UserKnownHostsFile " + knownHostsFile + "\n# no Host lines\n"
 	if err := os.WriteFile(filepath.Join(sshDir, "ssh_1_nohosts"), []byte(noHostsContent), 0o600); err != nil {
 		t.Fatalf("write ssh_1_nohosts: %v", err)
@@ -188,7 +184,7 @@ func TestVerifyConnectivityUserKnownHostsFileMatchesMidLine(t *testing.T) {
 	if err := os.WriteFile(knownHostsFile, []byte(""), 0o600); err != nil {
 		t.Fatalf("write known_hosts: %v", err)
 	}
-	// knownHostsLineRe omits a leading "^" anchor. An indented or prefixed occurrence still matches.
+	// knownHostsLineRe lacks a leading ^ anchor, matching indented directives.
 	content := "  UserKnownHostsFile " + knownHostsFile + "\n# no Host lines\n"
 	if err := os.WriteFile(filepath.Join(sshDir, "ssh_1"), []byte(content), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)

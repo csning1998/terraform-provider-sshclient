@@ -67,9 +67,6 @@ func TestConcurrentAddAndRemoveSSHIncludeDirectiveConvergeToExpectedSet(t *testi
 	}
 }
 
-// TestConcurrentAddAndRemoveConvergesAcrossManyRounds uses a higher round count
-// than the baseline convergence test to expose rare thread interleavings in the
-// lock or read-modify-write sequence which low-iteration runs risk missing.
 func TestConcurrentAddAndRemoveConvergesAcrossManyRounds(t *testing.T) {
 	const (
 		rounds = 30
@@ -81,9 +78,6 @@ func TestConcurrentAddAndRemoveConvergesAcrossManyRounds(t *testing.T) {
 	}
 }
 
-// runIncludeConvergenceRound exercises one round of the convergence claim. runConcurrently
-// races RemoveSSHIncludeDirective against AddSSHIncludeDirective on the shared config file.
-// The result settles to exactly the expected set.
 func runIncludeConvergenceRound(t *testing.T, home string, pairs, round int) {
 	t.Helper()
 	seedStaleIncludeDirectives(t, home, pairs, round)
@@ -106,8 +100,6 @@ func seedStaleIncludeDirectives(t *testing.T, home string, pairs, round int) {
 	}
 }
 
-// mutateIncludeDirectiveConcurrently removes stale entry i when i is below pairs, and adds fresh
-// entry i-pairs when i reaches pairs or above. runConcurrently races the removal against the addition.
 func mutateIncludeDirectiveConcurrently(home string, pairs, i int) error {
 	if i < pairs {
 		return RemoveSSHIncludeDirective(home, fmt.Sprintf("/tmp/ssh_stale_%02d", i))
@@ -128,8 +120,6 @@ func assertConvergedIncludeSet(t *testing.T, home string, pairs, round int) {
 	}
 }
 
-// A block which the operator wrote by hand MUST survive every concurrent mutation byte for
-// byte, not merely remain present in some reordered form.
 func TestPractitionerContentSurvivesConcurrentIncludeMutation(t *testing.T) {
 	home := t.TempDir()
 	sshDir := home + "/.ssh"
@@ -158,9 +148,6 @@ func TestPractitionerContentSurvivesConcurrentIncludeMutation(t *testing.T) {
 	}
 }
 
-// The self-deadlock in round one was a reentrancy defect: a lock held once, then acquired again
-// before release. Every public entry point touching ~/.ssh/config MUST complete within a
-// generous bound, catching a future reentrant lock acquisition loudly rather than hanging.
 func TestConfigLockEntryPointsCompleteWithinTimeout(t *testing.T) {
 	const timeout = 5 * time.Second
 
@@ -197,9 +184,6 @@ const (
 	envCrossProcessStart = "SSHOPS_TEST_CROSS_PROCESS_START"
 )
 
-// TestAddSSHIncludeDirectiveAcrossProcessesPreservesEveryLine models two terraform processes
-// applying different layers against one ~/.ssh/config, the case which an in-process mutex
-// cannot cover.
 func TestAddSSHIncludeDirectiveAcrossProcessesPreservesEveryLine(t *testing.T) {
 	if os.Getenv(envCrossProcessHome) != "" {
 		t.Skip("executing as the spawned helper")
@@ -229,8 +213,7 @@ func TestAddSSHIncludeDirectiveAcrossProcessesPreservesEveryLine(t *testing.T) {
 	}
 }
 
-// TestCrossProcessHelperAddsInclude performs one addition on behalf of the parent test and
-// exits. The guard keeps the helper inert during an ordinary package run.
+// TestCrossProcessHelperAddsInclude is the subprocess entry point for cross process locking tests.
 func TestCrossProcessHelperAddsInclude(t *testing.T) {
 	home := os.Getenv(envCrossProcessHome)
 	if home == "" {
@@ -261,8 +244,7 @@ func runCrossProcessWriter(t *testing.T, home string, index int, startNanos int6
 	}
 }
 
-// seedBulkConfig widens the read-modify-write window. Unsynchronised writers therefore overlap
-// by design rather than by scheduling luck.
+// seedBulkConfig enlarges the config file to widen the concurrent rewrite window.
 func seedBulkConfig(t *testing.T, home string) {
 	t.Helper()
 	sshDir := home + "/.ssh"

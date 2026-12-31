@@ -11,7 +11,7 @@ import (
 
 func main() {
 	err := providerserver.Serve(context.Background(), provider.New(), providerserver.ServeOpts{
-		Address: "local/csning1998-lab/sshclient",
+		Address: "registry.terraform.io/csning1998/sshclient",
 	})
 	if err != nil {
 		log.Fatal(err.Error())

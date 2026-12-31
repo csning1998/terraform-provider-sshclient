@@ -9,9 +9,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// An Include path is round-tripped through three functions which MUST agree on one encoding.
-// Testing the round trip leaves the quoting rule to the implementation while still pinning
-// the behaviour on which operators depend.
 func TestSSHIncludeDirectiveRoundTripsAwkwardPaths(t *testing.T) {
 	paths := map[string]string{
 		"space":       "/home/operator/.ssh/ssh config",
@@ -52,9 +49,6 @@ func assertIncludeDirectivePresence(t *testing.T, home, includePath string, want
 	}
 }
 
-// RemoveSSHIncludeDirective MUST reject a newline in includePath, matching
-// AddSSHIncludeDirective. A path containing a newline builds a multi-line includeLine which
-// never equals a single scanned line. An accepted call would therefore silently do nothing.
 func TestRemoveSSHIncludeDirectiveRejectsNewlineInIncludePath(t *testing.T) {
 	home := t.TempDir()
 	if err := RemoveSSHIncludeDirective(home, "/tmp/ssh_managed\n  ProxyCommand evil"); err == nil {
@@ -62,7 +56,6 @@ func TestRemoveSSHIncludeDirectiveRejectsNewlineInIncludePath(t *testing.T) {
 	}
 }
 
-// A path which is a prefix of another MUST NOT be matched when removing the longer one.
 func TestRemoveSSHIncludeDirectiveDoesNotMatchPrefixPaths(t *testing.T) {
 	home := t.TempDir()
 	shortPath := "/home/operator/.ssh/ssh_cluster"
@@ -88,8 +81,6 @@ func TestRemoveSSHIncludeDirectiveDoesNotMatchPrefixPaths(t *testing.T) {
 	}
 }
 
-// Removing the last directive MUST leave the file of the operator in place rather than
-// deleting a file which the package did not create.
 func TestRemoveSSHIncludeDirectiveKeepsTheFileWhenEmptied(t *testing.T) {
 	home := t.TempDir()
 	includePath := "/home/operator/.ssh/ssh_cluster"
@@ -137,8 +128,6 @@ func TestHasSSHIncludeDirectiveReportsUnreadableConfig(t *testing.T) {
 	}
 }
 
-// A missing ~/.ssh directory is the ordinary first-run state and MUST be created rather than
-// reported as a failure.
 func TestAddSSHIncludeDirectiveCreatesSSHDirectoryWithOwnerOnlyMode(t *testing.T) {
 	home := t.TempDir()
 
@@ -149,9 +138,6 @@ func TestAddSSHIncludeDirectiveCreatesSSHDirectoryWithOwnerOnlyMode(t *testing.T
 	testutil.AssertMode(t, filepath.Join(home, ".ssh"), 0o700)
 }
 
-// Removing a line MUST NOT alter the terminator on the surviving line. A file mixing CRLF and
-// bare-LF endings exposes the defect when the removed directive was the last line. The
-// surviving "\r\n" truncates to a dangling "\r" which the original file never contained.
 func TestRemoveSSHIncludeDirectivePreservesSurvivingLineTerminators(t *testing.T) {
 	const includePath = "/tmp/x"
 	cases := map[string]struct {
@@ -181,8 +167,6 @@ func TestRemoveSSHIncludeDirectivePreservesSurvivingLineTerminators(t *testing.T
 	}
 }
 
-// An operator whose ~/.ssh/config is a symlink into a dotfiles repository MUST keep the
-// symlink. An atomic replace which renames over the link silently detaches the file.
 func TestAddSSHIncludeDirectivePreservesSymlinkedConfig(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")
@@ -218,9 +202,6 @@ func TestAddSSHIncludeDirectivePreservesSymlinkedConfig(t *testing.T) {
 	}
 }
 
-// OpenSSH terminates a directive at CRLF. A config saved by a Windows editor therefore carries
-// "Include <path>\r". Exact string comparison never matches that trailing \r. The mismatch
-// produces a duplicate on add and a permanent leak on remove.
 func TestSSHIncludeDirectiveHandlesCRLFTerminatedLines(t *testing.T) {
 	includePath := "/tmp/ssh_managed"
 	seed := "Include " + includePath + "\r\nHost manual\r\n  HostName 10.0.0.9\r\n"
@@ -259,8 +240,6 @@ func TestSSHIncludeDirectiveHandlesCRLFTerminatedLines(t *testing.T) {
 	})
 }
 
-// A removal which matches nothing MUST leave the file of the operator byte for byte identical,
-// including the absence of a trailing newline.
 func TestRemoveSSHIncludeDirectiveNoMatchIsByteIdentical(t *testing.T) {
 	seed := "Host manual\n  HostName 10.0.0.9"
 	home := seedRawConfig(t, seed)
@@ -308,9 +287,6 @@ func TestRemoveSSHIncludeDirectivePreservesExistingFileMode(t *testing.T) {
 	assertPractitionerContentIntact(t, configFile)
 }
 
-// os.UserHomeDir() returns "" with a nil error when $HOME is the empty string, a real
-// misconfiguration. An empty home directory MUST be rejected instead of silently falling
-// back to the current working directory.
 func TestAddSSHIncludeDirectiveRejectsEmptyHome(t *testing.T) {
 	t.Chdir(t.TempDir())
 
@@ -352,9 +328,6 @@ func TestSSHIncludeDirectiveWritesLeaveNoTemporaryFiles(t *testing.T) {
 	}
 }
 
-// A symlink at ~/.ssh/config resolving outside the home directory MUST NOT be written through
-// because the package would overwrite an arbitrary file outside the SSH configuration which
-// belongs to the operator.
 func TestAddSSHIncludeDirectiveRejectsSymlinkEscapingHome(t *testing.T) {
 	home := t.TempDir()
 	linkPath := filepath.Join(home, ".ssh", "config")
@@ -369,9 +342,6 @@ func TestAddSSHIncludeDirectiveRejectsSymlinkEscapingHome(t *testing.T) {
 	}
 }
 
-// A symlink resolving inside the home directory MUST still be written through, restating the
-// two existing guards against the confinement boundary itself. The restatement blocks a future
-// confinement check from silently narrowing to ~/.ssh and breaking the dotfiles pattern which those guards protect.
 func TestAddSSHIncludeDirectiveWritesThroughSymlinkInsideHome(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")
@@ -395,8 +365,6 @@ func TestAddSSHIncludeDirectiveWritesThroughSymlinkInsideHome(t *testing.T) {
 	}
 }
 
-// A relative symlink escaping the home directory via ../ segments MUST be rejected because
-// filepath.EvalSymlinks resolves the relative target before any boundary check is executed.
 func TestAddSSHIncludeDirectiveRejectsRelativeSymlinkEscapingHome(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")
@@ -429,8 +397,6 @@ func TestAddSSHIncludeDirectiveRejectsRelativeSymlinkEscapingHome(t *testing.T) 
 	}
 }
 
-// A two-hop symlink chain escaping the home directory MUST be rejected. EvalSymlinks follows
-// every hop, and a confinement check examining only the first link would miss this case.
 func TestAddSSHIncludeDirectiveRejectsSymlinkChainEscapingHome(t *testing.T) {
 	home := t.TempDir()
 	sshDir := filepath.Join(home, ".ssh")

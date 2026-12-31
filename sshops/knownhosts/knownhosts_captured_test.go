@@ -9,8 +9,6 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// A handshake failure unrelated to errHostKeyCaptured MUST NOT be treated as a successful
-// capture, even when the callback already recorded a key.
 func TestAcceptCapturedHostKeyRequiresErrHostKeyCaptured(t *testing.T) {
 	key := newEd25519Signer(t).PublicKey()
 
@@ -38,8 +36,6 @@ func TestAcceptCapturedHostKeyRequiresErrHostKeyCaptured(t *testing.T) {
 	}
 }
 
-// errors.Is on a nil error MUST resolve to false, the precondition on which the "captured with
-// nil error" case above depends.
 func TestErrorsIsNilNeverMatchesErrHostKeyCaptured(t *testing.T) {
 	if errors.Is(nil, errHostKeyCaptured) {
 		t.Fatal("errors.Is(nil, errHostKeyCaptured) returned true; false MUST be returned")

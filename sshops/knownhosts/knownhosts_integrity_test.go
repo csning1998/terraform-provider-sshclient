@@ -10,8 +10,7 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// unreachableHosts resolve to nothing under the reserved .invalid TLD which RFC 6761 defines, failing every
-// scan without depending on the port-parsing behaviour of fetchSingleHostKey.
+// unreachableHosts uses the RFC 6761 .invalid TLD to guarantee DNS failure without relying on port behavior.
 var unreachableHosts = []string{"first.does-not-resolve.invalid", "second.does-not-resolve.invalid"}
 
 func TestScanKnownHostsPreservesExistingFileWhenEveryHostFails(t *testing.T) {
@@ -60,9 +59,6 @@ func TestScanKnownHostsCreatesNoFileWhenEveryHostFails(t *testing.T) {
 	}
 }
 
-// os.UserHomeDir() returns "" with a nil error when $HOME is the empty string, a real
-// misconfiguration. An empty home directory MUST be rejected instead of silently falling
-// back to the current working directory.
 func TestScanKnownHostsRejectsEmptyHome(t *testing.T) {
 	t.Chdir(t.TempDir())
 	addr := startHostKeyServer(t, newEd25519Signer(t))
@@ -73,9 +69,6 @@ func TestScanKnownHostsRejectsEmptyHome(t *testing.T) {
 	testutil.AssertCWDHasNoSSHDir(t)
 }
 
-// Validation MUST precede the scan. Asserting only that an error surfaces would pass while
-// the scan itself fails for an unrelated reason, hiding the traversal defect from a later
-// reader.
 func TestScanKnownHostsRejectsTraversalInConfigName(t *testing.T) {
 	for _, configName := range []string{"../escaped", "sub/escaped", ""} {
 		t.Run(configName, func(t *testing.T) {

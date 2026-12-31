@@ -137,7 +137,7 @@ func TestWriteHostConfigOverwritesPreviousContent(t *testing.T) {
 }
 
 func TestWriteHostConfigCreatesMissingSSHDir(t *testing.T) {
-	home := t.TempDir() // .ssh is NOT pre-created
+	home := t.TempDir()
 
 	path, err := Write(home, "cluster", Spec{
 		Nodes:          []Node{{Alias: "node-a", Hostname: "10.0.0.1", User: "operator"}},

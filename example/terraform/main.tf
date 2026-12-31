@@ -1,16 +1,14 @@
 
-# This example requires a dev_overrides entry for local/csning1998-lab/sshclient in
-# ~/.terraformrc, pointing at a locally built terraform-provider-sshclient binary.
 terraform {
   required_providers {
     sshclient = {
-      source = "local/csning1998-lab/sshclient"
+      source  = "csning1998/sshclient"
+      version = "~> 0.2.0"
     }
   }
 }
 
-# sshclient does not declare any provider-level configuration attributes. Every resource
-# resolves the home directory itself via os.UserHomeDir().
+# Provider block remains empty because each resource resolves the home directory via os.UserHomeDir().
 provider "sshclient" {}
 
 module "ssh_identity_bootstrap" {

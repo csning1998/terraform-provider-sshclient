@@ -1,5 +1,4 @@
-// Package knownhosts scans SSH host keys from live, reachable targets and writes the results
-// to a known_hosts file, bounded by a caller-supplied wall-clock budget.
+// Package knownhosts scans SSH host keys from reachable targets and writes known_hosts files within a wall clock budget.
 package knownhosts
 
 import (
@@ -20,13 +19,10 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/logging"
 )
 
-// maxConcurrentScans bounds the goroutines and sockets ScanKnownHosts opens at once. A large
-// host catalog therefore cannot exhaust file descriptors.
+// maxConcurrentScans limits concurrent goroutines and sockets to avoid exhausting file descriptors on large host catalogs.
 const maxConcurrentScans = 32
 
-// ScanKnownHosts queries SSH host keys for given hosts in parallel and writes the results to
-// home/.ssh/known_hosts_<configName>. The file is written only when every host succeeds. A
-// previously trusted known_hosts file remains untouched on any failure or cancellation.
+// ScanKnownHosts leaves an existing known_hosts file untouched unless every host scan succeeds.
 func ScanKnownHosts(
 	ctx context.Context,
 	home, configName string,
@@ -50,9 +46,7 @@ func ScanKnownHosts(
 		if host == "" {
 			return fmt.Errorf("sshops: host must not be empty")
 		}
-		// The dedup key is the resolved dial address from resolveHostAddress.
-		// fetchSingleHostKey dials that same address. "10.0.0.1" and "10.0.0.1:22"
-		// therefore collapse into one attempt instead of two.
+		// Deduplicating by resolved dial address collapses implicit port 22 and explicit :22 entries into one attempt.
 		dialAddr, _ := resolveHostAddress(host)
 		if seen[dialAddr] {
 			continue
@@ -85,9 +79,7 @@ scanLoop:
 	}
 	wg.Wait()
 
-	// A cancellation observed during scanning MUST be reported through errors.Is instead of
-	// folding into the generic per-host failure count below. A caller distinguishes an
-	// interrupted apply from a genuine connectivity failure through errors.Is.
+	// Wrapping ctx.Err allows callers to distinguish cancellation from connectivity failures via errors.Is.
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("sshops: scan cancelled: %w", err)
 	}
@@ -115,13 +107,10 @@ scanLoop:
 	return nil
 }
 
-// errHostKeyCaptured aborts the handshake once HostKeyCallback records the server key.
-// Scanning requires only the key, not a full authenticated session.
+// errHostKeyCaptured aborts the SSH handshake after HostKeyCallback records the key because scanning skips authentication.
 var errHostKeyCaptured = errors.New("sshops: host key captured")
 
-// resolveHostAddress splits an optional port from host. An absent port defaults to 22.
-// resolveHostAddress returns the dial address and the known_hosts address form: bracketed
-// "[host]:port" for an explicit port, or plain host for the default port.
+// resolveHostAddress defaults missing ports to 22 and brackets explicit ports to match OpenSSH known_hosts syntax.
 func resolveHostAddress(host string) (dialAddr, knownHostsAddr string) {
 	hostPart, port, splitErr := net.SplitHostPort(host)
 	explicitPort := splitErr == nil
@@ -137,9 +126,6 @@ func resolveHostAddress(host string) (dialAddr, knownHostsAddr string) {
 	return dialAddr, knownHostsAddr
 }
 
-// fetchSingleHostKey opens a raw SSH handshake. The handshake accepts every host key
-// algorithm which the server offers. fetchSingleHostKey returns the corresponding known_hosts
-// line with the hostname unhashed.
 func fetchSingleHostKey(ctx context.Context, host string, timeout time.Duration) (string, error) {
 	if host == "" {
 		return "", fmt.Errorf("sshops: host must not be empty")
@@ -174,9 +160,7 @@ func fetchSingleHostKey(ctx context.Context, host string, timeout time.Duration)
 	return formatKnownHostsLine([]string{knownHostsAddr}, captured), nil
 }
 
-// acceptCapturedHostKey reports whether a captured host key MUST be trusted. A handshake error
-// which does not unwrap to errHostKeyCaptured MUST NOT be treated as a successful capture.
-// The rule applies regardless of whether the callback already recorded a key.
+// acceptCapturedHostKey rejects captured keys when the handshake fails for reasons unrelated to errHostKeyCaptured.
 func acceptCapturedHostKey(captured ssh.PublicKey, err error) bool {
 	return captured != nil && errors.Is(err, errHostKeyCaptured)
 }
@@ -186,9 +170,7 @@ func formatKnownHostsLine(addresses []string, key ssh.PublicKey) string {
 		base64.StdEncoding.EncodeToString(key.Marshal()) + "\n"
 }
 
-// ScanHostKey attempts host once when poll is false, or retries within the wall-clock bound of
-// budget when poll is true. ScanHostKey stops early when ctx is cancelled. Each dial attempt
-// clamps to whatever remains of budget.
+// ScanHostKey clamps each dial timeout and retry wait to the remaining budget when poll is true.
 func ScanHostKey(
 	ctx context.Context,
 	host string,

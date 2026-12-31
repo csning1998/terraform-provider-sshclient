@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// countLockEntries counts the current size of PathLocks, exercising the same package-level
-// state LockForPath itself mutates.
 func countLockEntries() int {
 	n := 0
 	PathLocks.Range(func(_, _ any) bool {
@@ -19,9 +17,6 @@ func countLockEntries() int {
 	return n
 }
 
-// One holder at a time, finding cf64638f. A future reference-counted LockForPath could delete
-// an entry while another goroutine still holds its old mutex. Two holders would therefore
-// lock different instances for one path. The assertion below counts simultaneous holders directly.
 func TestLockForPathAllowsOnlyOneHolderAtATime(t *testing.T) {
 	const (
 		rounds  = 50
@@ -60,9 +55,6 @@ func TestLockForPathAllowsOnlyOneHolderAtATime(t *testing.T) {
 	}
 }
 
-// Churn against a stable holder, finding cf64638f. One goroutine holds a path while many
-// others repeatedly acquire and release that same path. A naive reference count reaching
-// zero mid-hold would let a churning caller acquire a second, different mutex instance.
 func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 	path := t.TempDir() + "/shared-path"
 	var holderActive int32
@@ -87,8 +79,7 @@ func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 		}()
 	}
 
-	// A brief delay lets churners contend against the held lock rather than racing to start
-	// after release.
+	// Delay lets churners contend against the active lock before release.
 	time.Sleep(20 * time.Millisecond)
 	atomic.StoreInt32(&holderActive, 0)
 	unlock()
@@ -99,13 +90,8 @@ func TestLockForPathChurnDoesNotBreakAStableHolder(t *testing.T) {
 	}
 }
 
-// The map shrinks, finding cf64638f directly. PathLocks never deletes an entry today. This
-// test is its reproduction. After a bounded number of distinct paths are acquired and
-// released, the entry count MUST return to its starting value.
 func TestLockForPathMapReturnsToBaselineAfterRelease(t *testing.T) {
-	// Every path used in this test MUST be unique to this invocation. A fixed literal would
-	// collide with its own leaked entry across repeated -count runs in one process, masking
-	// the bug because LockForPath in a later run would find the prior leak already in place.
+	// Unique paths per run prevent leaked entries from masking regressions across repeated -count invocations.
 	prefix := t.TempDir()
 	before := countLockEntries()
 
@@ -121,9 +107,6 @@ func TestLockForPathMapReturnsToBaselineAfterRelease(t *testing.T) {
 	}
 }
 
-// Distinct paths do not serialise, the inverse of finding cf64638f. A repair collapsing to one
-// global mutex would destroy the concurrency on which ScanKnownHosts depends. Two goroutines
-// holding different paths MUST be inside their critical sections at the same time.
 func TestLockForPathDistinctPathsRunConcurrently(t *testing.T) {
 	pathA := t.TempDir() + "/path-a"
 	pathB := t.TempDir() + "/path-b"

@@ -12,9 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// TestReachabilityUpdateFailsLoudly reproduces the review finding that Update silently copies
-// the plan into state. A future schema change lifting RequiresReplace could route an update
-// call here. Update MUST return an error diagnostic instead of writing state silently.
 func TestReachabilityUpdateFailsLoudly(t *testing.T) {
 	resp := &resource.UpdateResponse{}
 	(&ReachabilityResource{}).Update(context.Background(), resource.UpdateRequest{}, resp)
@@ -23,9 +20,6 @@ func TestReachabilityUpdateFailsLoudly(t *testing.T) {
 	}
 }
 
-// TestReachabilityHostsRequireAtLeastOne reproduces the review finding that an empty hosts
-// list passes schema validation and only fails deep inside WaitForHostsReachable with a
-// generic apply-time error, instead of surfacing at plan time with attribute-level context.
 func TestReachabilityHostsRequireAtLeastOne(t *testing.T) {
 	s := resourceSchema(t, NewReachabilityResource())
 	hostsAttr, ok := s.Attributes["hosts"].(schema.ListAttribute)

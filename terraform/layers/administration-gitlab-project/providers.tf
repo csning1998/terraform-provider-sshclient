@@ -14,6 +14,10 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "5.11.0"
     }
+    github = {
+      source  = "integrations/github"
+      version = "6.13.0"
+    }
     gitlab = {
       source  = "gitlabhq/gitlab"
       version = "19.2.0"
@@ -52,6 +56,11 @@ provider "azurerm" {
   subscription_id = local.ai_provider["azure"].subscription_id
   tenant_id       = local.ai_provider["azure"].tenant_id
   features {}
+}
+
+provider "github" {
+  owner = var.github_owner
+  token = ephemeral.vault_kv_secret_v2.github_publication.data["deploy_token"]
 }
 
 provider "gitlab" {

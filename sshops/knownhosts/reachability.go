@@ -10,10 +10,7 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/logging"
 )
 
-// WaitForHostsReachable retries a TCP dial and SSH handshake against every host bounded by budget
-// in parallel. Unlike ScanKnownHosts, WaitForHostsReachable never writes a known_hosts file or
-// records a host key. WaitForHostsReachable discards the key material from each handshake and
-// never trusts any received host key.
+// WaitForHostsReachable polls SSH handshakes in parallel within budget and discards received host keys without writing known_hosts.
 func WaitForHostsReachable(
 	ctx context.Context,
 	hosts []string,

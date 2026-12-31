@@ -18,8 +18,6 @@ func sampleHostConfigSpec() Spec {
 	}
 }
 
-// Drift detection compares the file on disk against the content which the current state
-// renders, which requires rendering to be reachable without performing a write.
 func TestRenderHostConfigMatchesWriteHostConfigOutput(t *testing.T) {
 	home := t.TempDir()
 	spec := sampleHostConfigSpec()
@@ -42,7 +40,6 @@ func TestRenderHostConfigMatchesWriteHostConfigOutput(t *testing.T) {
 	}
 }
 
-// An unstable rendering would report drift on every plan even when nothing changed.
 func TestRenderHostConfigIsDeterministic(t *testing.T) {
 	spec := sampleHostConfigSpec()
 
@@ -70,9 +67,6 @@ func TestRenderHostConfigRejectsInjectedDirective(t *testing.T) {
 	}
 }
 
-// An out-of-band edit MUST be observable through the same primitive which Read inside the
-// provider uses, because a manual change by the practitioner to HostName or the strict host
-// key policy needs this visibility to reconcile.
 func TestRenderHostConfigDetectsOutOfBandEdit(t *testing.T) {
 	home := t.TempDir()
 	spec := sampleHostConfigSpec()

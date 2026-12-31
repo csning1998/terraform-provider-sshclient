@@ -18,9 +18,6 @@ func skipWhenRoot(t *testing.T) {
 	}
 }
 
-// readResourceAllowingDiagnostics drives Read without failing on a diagnostic, unlike
-// readResource. A test inspects whether Read reported an error rather than silently removing
-// the resource.
 func readResourceAllowingDiagnostics(t *testing.T, r resource.Resource, state tfsdk.State) *resource.ReadResponse {
 	t.Helper()
 	resp := &resource.ReadResponse{State: state}
@@ -28,8 +25,6 @@ func readResourceAllowingDiagnostics(t *testing.T, r resource.Resource, state tf
 	return resp
 }
 
-// denyTraversal forces every path under dir to fail with EACCES on stat and open, modelling a
-// transient permission fault distinct from the path never having existed.
 func denyTraversal(t *testing.T, dir string) {
 	t.Helper()
 	if err := os.Chmod(dir, 0o000); err != nil {
@@ -38,9 +33,6 @@ func denyTraversal(t *testing.T, dir string) {
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
 }
 
-// readPermissionCases carries only what differs per resource: how to seed its fixture files
-// and how to build its state. Adding a resource to this narrowing behavior means appending
-// one entry here.
 var readPermissionCases = []struct {
 	name  string
 	build func(t *testing.T, sshDir string) (resource.Resource, tfsdk.State)
@@ -80,8 +72,6 @@ var readPermissionCases = []struct {
 	},
 }
 
-// A transient permission fault MUST NOT be treated as the resource being gone because the next
-// apply would unnecessarily recreate and overwrite an existing file once access is restored.
 func TestReadReportsDiagnosticOnPermissionDeniedRatherThanRemovingState(t *testing.T) {
 	for _, tc := range readPermissionCases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -105,8 +95,6 @@ func TestReadReportsDiagnosticOnPermissionDeniedRatherThanRemovingState(t *testi
 	}
 }
 
-// A genuinely absent path MUST still remove the resource, the known_host counterpart to
-// TestIdentityKeyReadRemovesStateOnPartialPair and TestHostConfigReadRemovesStateWhenFileMissing.
 func TestKnownHostReadRemovesStateWhenFileMissing(t *testing.T) {
 	base := t.TempDir()
 
@@ -131,9 +119,6 @@ func deleteResource(t *testing.T, r resource.Resource, state tfsdk.State) *resou
 	return resp
 }
 
-// configIncludeDeleteTolerationCases carries two input shapes for which no directive could
-// ever have been written: a null include_path (for example after a partial import), and a
-// newline-carrying path sshops.RemoveSSHIncludeDirective rejects. Neither blocks deletion.
 var configIncludeDeleteTolerationCases = []struct {
 	name        string
 	includePath types.String
@@ -142,9 +127,7 @@ var configIncludeDeleteTolerationCases = []struct {
 	{"malformed_include_path", stringValue("/tmp/ssh_managed\n  ProxyCommand evil")},
 }
 
-// Delete resolves its config file location via os.UserHomeDir(), ignoring ConfigPath in
-// state. HOME MUST be sandboxed in this test because an unsandboxed run touches the real
-// developer machine.
+// HOME is sandboxed because Delete calls os.UserHomeDir and ignores ConfigPath in state.
 func TestConfigIncludeDeleteTolerates(t *testing.T) {
 	for _, tc := range configIncludeDeleteTolerationCases {
 		t.Run(tc.name, func(t *testing.T) {

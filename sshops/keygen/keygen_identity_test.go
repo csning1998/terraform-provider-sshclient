@@ -8,9 +8,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// IdentityKeyAlgorithm supports ImportState, which MUST NOT guess an algorithm because
-// algorithm carries RequiresReplace: a wrong guess would destroy and regenerate a keypair
-// still installed on remote hosts on the very next plan.
 func TestIdentityKeyAlgorithmDetectsFromPublicKeyType(t *testing.T) {
 	home := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
@@ -83,9 +80,6 @@ func TestIdentityKeyAlgorithmRejectsUnparsablePublicKey(t *testing.T) {
 	}
 }
 
-// A name carrying a path separator or a "." or ".." segment would let the import ID inside
-// ImportState escape home/.ssh through filepath.Join, the same class of defect ValidateName
-// already blocks for GenerateKey and ScanKnownHosts.
 func TestIdentityKeyAlgorithmRejectsPathEscapingNames(t *testing.T) {
 	home := t.TempDir()
 	cases := []string{"../outside", "sub/dir", "sub\\dir", ".", "..", ""}

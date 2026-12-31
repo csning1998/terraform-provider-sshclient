@@ -8,9 +8,7 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops"
 )
 
-// tfLogger implements sshops.Logger, routing sshops.Warn and sshops.Error severities to
-// tflog.Warn and every other severity to tflog.Info. Log output remains exclusive to the
-// TF_LOG stream since practitioner-facing diagnostics are managed independently by calling resources.
+// tfLogger writes exclusively to TF_LOG because calling resources emit practitioner diagnostics separately.
 type tfLogger struct {
 	ctx context.Context
 }

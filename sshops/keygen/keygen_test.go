@@ -139,7 +139,7 @@ func TestGenerateKeyOverwriteReplacesExistingKey(t *testing.T) {
 }
 
 func TestGenerateKeyCreatesMissingSSHDir(t *testing.T) {
-	home := t.TempDir() // .ssh is NOT pre-created
+	home := t.TempDir()
 
 	privPath, err := GenerateKey(home, "id_ed25519_nodir", "ed25519", false, logging.StreamLogger{Out: io.Discard, ErrOut: io.Discard})
 	if err != nil {

@@ -118,17 +118,14 @@ func (r *HostConfigResource) Update(ctx context.Context, req resource.UpdateRequ
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Config reparsing refreshes all tracked attributes, forcing out-of-band edits to surface
-// as drift instead of false path-only convergence.
+// Read reparses the file to surface out of band edits as drift.
 func (r *HostConfigResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data hostConfigModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Only a confirmed-absent file invalidates the resource. Any other read error MUST
-	// surface as a diagnostic instead of removing state because the next apply would
-	// unnecessarily recreate and overwrite an existing config file.
+	// Read surfaces errors other than os.ErrNotExist as diagnostics to avoid overwriting an existing config file on the next apply.
 	content, err := os.ReadFile(data.ConfigPath.ValueString())
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -167,9 +164,6 @@ func (r *HostConfigResource) Delete(ctx context.Context, req resource.DeleteRequ
 	}
 }
 
-// writeHostConfig resolves the home directory and delegates SSH host configuration rendering
-// to sshops.WriteHostConfig. On success, writeHostConfig MUST set ConfigPath on data and
-// return true. On failure, writeHostConfig MUST append the error to diags and return false.
 func (r *HostConfigResource) writeHostConfig(data *hostConfigModel, diags *diag.Diagnostics) bool {
 	home, err := os.UserHomeDir()
 	if err != nil {

@@ -17,9 +17,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// testBudget, testDialTimeout, and testInterval mirror the production defaults sshops.go
-// assigns to PollBudget, PollDialTimeout, and PollInterval. A test which does not exercise
-// the poll path itself passes a realistic budget without depending on the facade.
 const (
 	testBudget      = 150 * time.Second
 	testDialTimeout = 2 * time.Second
@@ -47,8 +44,6 @@ func TestScanKnownHostsUnreachableHostsFail(t *testing.T) {
 	}
 	configName := "myconfig"
 	knownHostsFile := filepath.Join(home, ".ssh", "known_hosts_"+configName)
-	// Asserts that ScanKnownHosts leaves a previously trusted known_hosts file untouched when
-	// every host fails because a partial result overwriting the file would lose trusted keys.
 	trusted := "trusted.example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterialHere\n"
 	if err := os.WriteFile(knownHostsFile, []byte(trusted), 0o600); err != nil {
 		t.Fatalf("write trusted fixture: %v", err)
@@ -78,8 +73,6 @@ func TestScanKnownHostsUnreachableHostsFail(t *testing.T) {
 	}
 }
 
-// TestFetchHostKeyFailsFastOnUnreachableHost excludes poll=true execution to prevent
-// 150-second retry timeouts. Core key retrieval logic is evaluated under poll=false.
 func TestFetchHostKeyFailsFastOnUnreachableHost(t *testing.T) {
 	done := make(chan struct{})
 	var key string
@@ -114,7 +107,7 @@ func TestScanHostKeysWrapsFetchFailure(t *testing.T) {
 	}
 }
 
-// Omits fetchSingleHostKey success path validation to avoid root privilege constraints on TCP port 22.
+// TestKnownHostsLineFormat validates line formatting directly to avoid binding privileged port 22.
 func TestKnownHostsLineFormat(t *testing.T) {
 	pub, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {

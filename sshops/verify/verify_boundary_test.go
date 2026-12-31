@@ -23,9 +23,6 @@ func seedSSHConfigFile(t *testing.T, name, content string) string {
 	return home
 }
 
-// Without a UserKnownHostsFile directive the known hosts path remains empty and os.Stat("")
-// fails, rendering the diagnostic "Known hosts file not found at " with no path. The operator
-// MUST be told which directive is absent rather than shown a path-less diagnostic.
 func TestVerifyConnectivityNamesTheMissingKnownHostsDirective(t *testing.T) {
 	home := seedSSHConfigFile(t, "ssh_myconfig", "Host node-0\n  HostName 10.0.0.1\n  User operator\n")
 
@@ -44,9 +41,6 @@ func TestVerifyConnectivityNamesTheMissingKnownHostsDirective(t *testing.T) {
 	}
 }
 
-// bufio.Scanner stops at its 64 KiB token limit and reports the truncation only through
-// scanner.Err(). Leaving scanner.Err() unchecked causes VerifyConnectivity to examine a
-// silently truncated host list while reporting a misleading known hosts failure.
 func TestVerifyConnectivityReportsOversizedConfigLine(t *testing.T) {
 	oversized := strings.Repeat("x", 128*1024)
 	content := "# " + oversized + "\nHost node-0\n  HostName 10.0.0.1\n  UserKnownHostsFile /dev/null\n"

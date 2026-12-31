@@ -1,5 +1,4 @@
-// Package include manages the single "Include <path>" directive at the top of
-// home/.ssh/config.
+// Package include manages Include directives at the top of home/.ssh/config.
 package include
 
 import (
@@ -11,7 +10,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/fsops"
 )
 
-// AddSSHIncludeDirective prepends the Include directive to home/.ssh/config if not already present.
 func AddSSHIncludeDirective(home, includePath string) error {
 	if err := fsops.ValidateHome(home); err != nil {
 		return err
@@ -44,9 +42,7 @@ func AddSSHIncludeDirective(home, includePath string) error {
 	})
 }
 
-// RemoveSSHIncludeDirective deletes matching Include directives from home/.ssh/config. A file
-// with no matching line remains untouched. An emptied file remains in place, because tooling
-// outside this package may have created the file.
+// RemoveSSHIncludeDirective leaves an emptied file intact because external tooling may have created the file.
 func RemoveSSHIncludeDirective(home, includePath string) error {
 	if err := fsops.ValidateHome(home); err != nil {
 		return err
@@ -70,9 +66,7 @@ func RemoveSSHIncludeDirective(home, includePath string) error {
 			return fmt.Errorf("sshops: read %s: %w", configFile, err)
 		}
 
-		// Each kept chunk carries its own original terminator verbatim (see
-		// fsops.SplitConfigLines). The original terminator of a removed line disappears along
-		// with the line. No dangling separator remains on whichever line now ends the file.
+		// Preserving each kept chunk terminator prevents a dangling separator when deleting the final line.
 		var kept []string
 		removed := false
 		for _, chunk := range fsops.SplitConfigLines(string(data)) {
@@ -95,8 +89,7 @@ func RemoveSSHIncludeDirective(home, includePath string) error {
 	})
 }
 
-// HasSSHIncludeDirective reports whether home/.ssh/config already carries the exact
-// "Include <includePath>" line. A missing config file reports false instead of an error.
+// HasSSHIncludeDirective returns false for a missing config file.
 func HasSSHIncludeDirective(home, includePath string) (bool, error) {
 	configFile := filepath.Join(home, ".ssh", "config")
 	data, err := os.ReadFile(configFile)

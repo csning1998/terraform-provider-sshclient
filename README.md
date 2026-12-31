@@ -1,92 +1,83 @@
 # terraform-provider-sshclient
 
-A Terraform provider which manages local SSH client state, specifically `known_hosts` entries, identity keypairs, and `ssh_config` `Host` blocks required for operator host access.
+Terraform provider for managing local SSH client state under `~/.ssh`, covering `known_hosts` records, identity keypairs, `ssh_config` `Host` blocks, `Include` directives, and SSH reachability gates.
 
-## Section 1. Introduction
+## Section 1. Overview
 
 ### Item A. Scope
 
-This provider modifies configuration files only within the local host's `~/.ssh` directory. It does not manage remote state or run commands over SSH. Standard `hashicorp/local` resources and `local-exec` provisioners are avoided due to ephemeral value constraints and declared-resource architectural guidelines.
+`terraform-provider-sshclient` modifies files solely inside `~/.ssh` on the local machine. The provider omits remote state management and remote SSH command execution. Declarative resources replace `hashicorp/local` and `local-exec` provisioners to respect ephemeral value constraints.
 
 ### Item B. Resources
 
-**sshclient_known_host**: Retrieves public host keys for target endpoints and writes formatted key records to `~/.ssh/known_hosts_<config_name>`. The `poll` attribute configures retry loops during target availability checks.
+Five resources are registered in `internal/provider/provider.go`.
 
-**sshclient_identity_key**: Generates public and private keypairs at `~/.ssh/<name>` and `~/.ssh/<name>.pub`. The `algorithm` attribute accepts `ed25519` (default) or `rsa`.
-
-**sshclient_host_config**: Renders SSH `Host` configuration blocks to `~/.ssh/ssh_<config_name>`. The `identity_file`, `known_hosts_file`, `strict_host_key_checking`, and `password_authentication` parameters apply uniformly across all elements in `nodes`.
-
-**sshclient_config_include**: Manages an `Include <include_path>` directive prepended to `~/.ssh/config`.
+- `sshclient_known_host`
+    - Scans public host keys from reachable targets and writes records to `~/.ssh/known_hosts_<config_name>`.
+    - Retries within `sshops.PollBudget` when `poll` is `true` and tracks `content_hash` to surface out of band edits as drift.
+- `sshclient_identity_key`
+    - Generates an `ed25519` or `rsa` keypair at `~/.ssh/<name>` and `~/.ssh/<name>.pub`.
+    - Supports `terraform import` by detecting the key algorithm from the existing public key file.
+- `sshclient_host_config`
+    - Renders `Host` blocks to `~/.ssh/ssh_<config_name>` with shared `identity_file`, `known_hosts_file`, `strict_host_key_checking`, and `password_authentication` settings.
+    - Reparses the file during refresh to surface out of band edits as drift.
+- `sshclient_config_include`
+    - Manages an `Include <include_path>` directive prepended to `~/.ssh/config`.
+- `sshclient_reachability`
+    - Polls TCP dials and SSH handshakes until every target in `hosts` responds.
+    - Discards received host keys and writes zero local files.
 
 ### Item C. Modules
 
-Two modules split the four resources along a single axis: `sshclient_known_host` requires a live, reachable target, and the other three resources do not.
+Two modules under `terraform/modules/` separate local file generation from live host scanning.
 
-**`terraform/modules/ssh-identity-bootstrap`** aggregates `sshclient_identity_key`, `sshclient_host_config`, and `sshclient_config_include` behind a single `identity_hosts` input map. A caller MAY apply this module before any target host exists.
+- `terraform/modules/ssh-identity-bootstrap`
+    - Aggregates `sshclient_identity_key`, `sshclient_host_config`, and `sshclient_config_include` behind `identity_hosts`.
+    - Applies prior to guest creation because every underlying resource accesses only the local filesystem.
+- `terraform/modules/ssh-host-bootstrap`
+    - Wraps `sshclient_known_host` behind `known_host_hosts`.
+    - Applies only after target hosts accept connections, typically ordered via `depends_on` or resource references.
 
-**`terraform/modules/ssh-host-bootstrap`** aggregates `sshclient_known_host` alone behind its own `known_host_hosts` input map. A caller MUST apply this module only after the target hosts are reachable, typically gated by a `depends_on` or `triggers` reference to the resource which creates those hosts.
+Both modules default `enabled` to `false` and reject empty keys, `.`, `..`, `/`, and `\` in map keys. Callers using both modules pass matching map keys to each module because `ssh-identity-bootstrap` derives `known_hosts_file` from `~/.ssh/known_hosts_<key>` unless `known_hosts_path` overrides the derived path. Passing legacy `identity_algorithm`, `strict_host_key_checking`, or `password_authentication` fields to `ssh-host-bootstrap` causes silent removal during Terraform object conversion since the reduced schema omits those attributes. Callers requiring readiness gating without writing `known_hosts` invoke `sshclient_reachability` directly. Dynamic catalog usage resides in `example/terraform`.
 
-Both modules share the `enabled`-attribute-defaults-to-`false` convention and the same map-key path-safety validation. A caller which uses both modules for one host set MUST pass the same map key to each, because the `known_hosts_file` attribute of `ssh-identity-bootstrap` is derived from the `~/.ssh/known_hosts_<key>` path formula of `ssh-host-bootstrap` rather than from a cross-module reference. A host entry MAY override that formula by setting an explicit `known_hosts_path` on the entry itself.
+## Section 2. Installation and Development
 
-A pre-split entry which still sets `identity_algorithm`, `strict_host_key_checking`, or `password_authentication` on an `ssh-host-bootstrap` host is silently dropped by the object type conversion of Terraform, because the reduced schema of `ssh-host-bootstrap` declares none of the three. Neither module nor Terraform itself reports an error for this case. A caller migrating from the pre-split module MUST move those three attributes to the matching entry in `ssh-identity-bootstrap` by hand. Implementation patterns and dynamic catalog integration examples are located in `example/terraform`.
+### Item A. Registry Installation
 
-## Section 2. Development
-
-### Item A. Golang Directory
-
-1. **Build**: Compiles the provider binary to `bin/terraform-provider-sshclient`.
-
-    ```bash
-    go build -o bin/terraform-provider-sshclient ./cmd/terraform-provider-sshclient
-    ```
-
-2. **Test**: Executes all unit and integration test packages across the codebase.
-
-    ```bash
-    go test ./...
-    ```
-
-### Item B. Local Installation
-
-Local development requires provider resolution override via `~/.terraformrc` rather than registry discovery. The `dev_overrides` configuration MUST reference the absolute directory path of the compiled binary:
+Published releases resolve from `registry.terraform.io/csning1998/sshclient`.
 
 ```hcl
-provider_installation {
-    dev_overrides {
-        "local/csning1998-lab/sshclient" = "/absolute/path/to/terraform-provider-sshclient/bin"
+terraform {
+  required_providers {
+    sshclient = {
+      source  = "csning1998/sshclient"
+      version = "~> 0.2.0"
     }
-    direct {}
+  }
 }
 ```
 
-## Section 3. Code Review Lenses and Manual Button Selection
+### Item B. Local Build and Test
 
-Automated MR reviews run with Gemini-only slots declared in `.gitlab/reviewer.yml` (`defaults.max_tokens: 65536`, `defaults.timeout: 45m`). Slot names follow `<lens>-<model>-<reasoning_level>` to identify both review scope and reasoning tier directly on each manual `review:code` button.
+Compile, vet, and test the Go module with the race detector enabled.
 
-### Review Lenses
+```bash
+go build -o bin/terraform-provider-sshclient ./cmd/terraform-provider-sshclient
+go vet ./...
+go test -race ./...
+```
 
-| Lens          | Prompt File                                     | `google_search` | Focus and Scope                                                                                                 |
-| :------------ | :---------------------------------------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------- |
-| `triage`      | `.gitlab/code_review_guidelines/triage.md`      | `false`         | Fast single-file pass for obvious typos, nil or error-handling gaps, and dead branches.                         |
-| `correctness` | `.gitlab/code_review_guidelines/correctness.md` | `false`         | Cross-function logic, type contracts, concurrency, algorithmic invariants, and resource lifecycle defects.      |
-| `iac-ops`     | `.gitlab/code_review_guidelines/iac_ops.md`     | `true`          | Terraform, Ansible, CI YAML, drift/idempotency, state safety, and operational regression checks.                |
-| `security`    | `.gitlab/code_review_guidelines/security.md`    | `true`          | Secret exposure, IAM/privilege escalation, injection, trust boundaries, and unsafe input handling.              |
-| `generic`     | `.gitlab/code_review_guidelines/generic_rules.md` | `true`        | Original broad multi-domain checklist covering core, language-specific, and infrastructure rules.               |
+For local provider development prior to tagging a release, point `dev_overrides` in `~/.terraformrc` at the absolute directory of the compiled binary.
 
-### Model and Reasoning Tier Selection
+```hcl
+provider_installation {
+  dev_overrides {
+    "registry.terraform.io/csning1998/sshclient" = "/absolute/path/to/terraform-provider-sshclient/bin"
+  }
+  direct {}
+}
+```
 
-| Button / Slot Name                | Model             | `reasoning_level` | Status  | When to Trigger                                                                              |
-| :-------------------------------- | :---------------- | :---------------- | :------ | :------------------------------------------------------------------------------------------- |
-| `triage-gemini-helium-medium`     | `gemini-helium`   | `medium`          | Active  | Routine first-pass check on small diffs (fast, lower token cost).                            |
-| `triage-gemini-helium-high`       | `gemini-helium`   | `high`            | Active  | Larger diffs needing a thorough single-file sweep without deep cross-file tracing.           |
-| `correctness-gemini-4-neon-high`  | `gemini-4-neon`   | `high`            | Active  | Standard code or test logic changes.                                                         |
-| `correctness-gemini-4-neon-xhigh` | `gemini-4-neon`   | `xhigh`           | Active  | Complex refactors, concurrency, state machines, or subtle boundary/math defects.             |
-| `iac-ops-gemini-4-neon-high`      | `gemini-4-neon`   | `high`            | Active  | Standard Terraform, Ansible, or CI configuration changes.                                    |
-| `iac-ops-gemini-4-neon-xhigh`     | `gemini-4-neon`   | `xhigh`           | Active  | Multi-layer state/module refactors, bootstrap flows, or high-impact infrastructure changes.  |
-| `security-gemini-4-neon-high`     | `gemini-4-neon`   | `high`            | Active  | Standard auth, permission, input-handling, or config-isolation changes.                      |
-| `security-gemini-4-neon-xhigh`    | `gemini-4-neon`   | `xhigh`           | Active  | High-risk changes touching credentials, WIF, IAM, SELinux, network, or secret distribution.  |
-| `generic-gemini-4-neon-high`      | `gemini-4-neon`   | `high`            | Active  | Broad single-button full-diff review across all domains at balanced speed and cost.          |
-| `generic-gemini-4-carbon-high`    | `gemini-4-carbon` | `high`            | Active  | Broad single-button full-diff review at peak Gemini 4 reasoning depth (no `xhigh` on Carbon). |
-| `security-gemini-4-carbon-high`   | `gemini-4-carbon` | `high`            | Standby | Configured in `.gitlab/reviewer.yml`; add to `review_models` for deep vulnerability escalation. |
+### Item C. Release Packaging
 
-`gemini-helium` enforces a floor at `medium` (omitting `minimal` and `low`). `gemini-4-carbon` supports `low`, `medium`, and `high` only, capping its highest tier at `high`.
+Terraform plugin protocol `6.0` is declared in `terraform-registry-manifest.json`. Provider tags use the `v` prefix defined in `.gitlab/versioning.yml` and trigger `.github/workflows/release.yml` through GoReleaser. Module tags such as `ssh-host-bootstrap-X.Y.Z` follow an independent sequence from provider tags.

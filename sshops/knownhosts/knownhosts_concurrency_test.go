@@ -11,9 +11,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/testutil"
 )
 
-// ScanKnownHosts acquires its semaphore inside each goroutine after wg.Add and go func have
-// already executed. Goroutine creation remains unbounded and spawns one goroutine per host on a
-// large list, which runtime.NumGoroutine() measures externally.
 func TestScanKnownHostsDoesNotSpawnOneGoroutinePerHost(t *testing.T) {
 	if testing.Short() {
 		t.Skip("goroutine-count sampling is skipped under -short")
@@ -55,9 +52,6 @@ func TestScanKnownHostsDoesNotSpawnOneGoroutinePerHost(t *testing.T) {
 	}
 }
 
-// A slot leaked on an early return would deadlock a later call needing more than
-// maxConcurrentScans slots. The unconditional defer releasing sem today is why this assertion
-// passes. A future repair moving where the semaphore is acquired MUST NOT reintroduce the leak.
 func TestScanKnownHostsSemaphoreNotLeakedAfterPartialFailure(t *testing.T) {
 	home := t.TempDir()
 	reachable := startHostKeyServer(t, newEd25519Signer(t))

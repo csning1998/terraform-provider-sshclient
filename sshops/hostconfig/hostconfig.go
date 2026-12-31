@@ -1,6 +1,4 @@
-// Package hostconfig renders and parses one ssh_config Host block file per cluster. Each
-// file covers the identity file, known_hosts file, and connection policy every node in the
-// file shares.
+// Package hostconfig renders and parses per cluster ssh_config Host block files.
 package hostconfig
 
 import (
@@ -12,7 +10,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/fsops"
 )
 
-// formatBoolean renders a bool as the legacy ssh_config "yes"/"no" token.
 func formatBoolean(v bool) string {
 	if v {
 		return "yes"
@@ -20,14 +17,12 @@ func formatBoolean(v bool) string {
 	return "no"
 }
 
-// Node is one Host block within a file written by Write.
 type Node struct {
 	Alias    string
 	Hostname string
 	User     string
 }
 
-// Spec carries the policy shared by every node in one Write call.
 type Spec struct {
 	Nodes                  []Node
 	IdentityFile           string
@@ -46,8 +41,7 @@ var (
 	hostConfigPasswordAuthRe   = regexp.MustCompile(`^\s*PasswordAuthentication\s+(\S+)`)
 )
 
-// Parse extracts the fields which Render writes back out of ssh_config content. A directive
-// which Render never writes is ignored, as is any content preceding the first Host line.
+// Parse extracts only the directives emitted by Render and ignores content preceding the first Host line.
 func Parse(content string) Spec {
 	var spec Spec
 	var current *Node
@@ -78,9 +72,7 @@ func Parse(content string) Spec {
 	return spec
 }
 
-// Render produces the ssh_config content for spec without touching the filesystem. A caller
-// compares an on-disk file against that content to check whether the current state matches
-// the spec. Every field is validated first because ssh_config does not define newline quoting.
+// Render validates every field before emitting ssh_config text because ssh_config lacks newline quoting.
 func Render(spec Spec) (string, error) {
 	if len(spec.Nodes) == 0 {
 		return "", fmt.Errorf("sshops: host config must declare at least one node")
@@ -120,9 +112,6 @@ func Render(spec Spec) (string, error) {
 	return content.String(), nil
 }
 
-// validateValue ensures Host fields are non-empty and free of line breaks.
-// fsops.ValidateNoLineBreak checks for the line break. Empty values are forbidden since
-// every field rendered into a Host block is required.
 func validateValue(kind, value string) error {
 	if value == "" {
 		return fmt.Errorf("sshops: %s must not be empty", kind)
@@ -130,8 +119,7 @@ func validateValue(kind, value string) error {
 	return fsops.ValidateNoLineBreak(kind, value)
 }
 
-// Write renders one Host block per spec.Nodes entry to home/.ssh/ssh_<configName>, the naming
-// convention on which the ssh_* glob inside the verify package depends.
+// Write targets home/.ssh/ssh_<configName> to match the ssh_* glob expected by package verify.
 func Write(home, configName string, spec Spec) (configPath string, err error) {
 	if err := fsops.ValidateHome(home); err != nil {
 		return "", err

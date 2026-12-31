@@ -4,5 +4,6 @@
 modules:
   - name: ""
     dir: "."
+    tag_prefix: "v"
   - name: ssh-host-bootstrap
     dir: terraform/modules/ssh-host-bootstrap

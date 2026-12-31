@@ -12,8 +12,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops"
 )
 
-// importIdentityKey drives ImportState the way Terraform does: an empty starting state
-// populated entirely by the ID string.
 func importIdentityKey(t *testing.T, r resource.ResourceWithImportState, id string) *resource.ImportStateResponse {
 	t.Helper()
 	resp := &resource.ImportStateResponse{State: stateFor(t, r, &identityKeyModel{})}
@@ -21,9 +19,6 @@ func importIdentityKey(t *testing.T, r resource.ResourceWithImportState, id stri
 	return resp
 }
 
-// A pre-existing key file left over from a lost state file does not have a supported recovery
-// path without ImportState. Import MUST recover the full resource shape for every algorithm
-// this provider generates, detecting the algorithm from the key material rather than guessing.
 func TestIdentityKeyImportStateRecoversKeyPair(t *testing.T) {
 	for _, algorithm := range []string{"ed25519", "rsa"} {
 		t.Run(algorithm, func(t *testing.T) {
@@ -97,9 +92,6 @@ func TestIdentityKeyImportStateRejectsOrphanedPrivateKey(t *testing.T) {
 	}
 }
 
-// An import ID carrying a path separator or a "." / ".." segment MUST be rejected rather than
-// resolved through filepath.Join, the same path-escape guard GenerateKey already applies to a
-// caller-supplied name.
 func TestIdentityKeyImportStateRejectsPathEscapingID(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -113,8 +105,6 @@ func TestIdentityKeyImportStateRejectsPathEscapingID(t *testing.T) {
 	}
 }
 
-// Import MUST leave the resource in a state Read retains, confirming the recovered shape
-// matches what Read expects rather than producing an artifact only ImportState itself accepts.
 func TestIdentityKeyImportStateThenReadRetainsState(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

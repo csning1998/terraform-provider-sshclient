@@ -1,5 +1,4 @@
-// Package keygen generates SSH identity keypairs and inspects an existing public key to
-// recover the generating algorithm.
+// Package keygen generates SSH identity keypairs and detects existing public key algorithms.
 package keygen
 
 import (
@@ -19,7 +18,6 @@ import (
 	"gitlab.com/csning1998-lab/terraform/terraform-provider-sshclient/sshops/internal/logging"
 )
 
-// KeyExists reports whether a private key file exists at the specified path.
 func KeyExists(privateKeyPath string) bool {
 	if privateKeyPath == "" {
 		return false
@@ -28,9 +26,7 @@ func KeyExists(privateKeyPath string) bool {
 	return err == nil
 }
 
-// GenerateKey creates a new keypair of the given algorithm ("ed25519" or "rsa", defaulting
-// to "ed25519" when empty) at home/.ssh/<keyName>. A failure writing the public half also
-// removes the private half. No private key can recover its own public half.
+// GenerateKey removes the private half on public key write failure to prevent leaving an unrecoverable partial pair.
 func GenerateKey(home, keyName, algorithm string, overwrite bool, out logging.Logger) (privateKeyPath string, err error) {
 	if err := fsops.ValidateHome(home); err != nil {
 		return "", err
@@ -78,9 +74,7 @@ func GenerateKey(home, keyName, algorithm string, overwrite bool, out logging.Lo
 	return privateKeyPath, nil
 }
 
-// IdentityKeyAlgorithm inspects the OpenSSH public key at home/.ssh/<name>.pub and returns the
-// encoded algorithm. ImportState uses the returned algorithm to recover the algorithm attribute
-// from the key material, because a practitioner-supplied guess could trigger RequiresReplace.
+// IdentityKeyAlgorithm detects the algorithm from home/.ssh/<name>.pub because guessing a wrong algorithm during ImportState triggers RequiresReplace.
 func IdentityKeyAlgorithm(home, name string) (algorithm, privateKeyPath, publicKeyPath string, err error) {
 	if err := fsops.ValidateHome(home); err != nil {
 		return "", "", "", err
@@ -115,8 +109,6 @@ func IdentityKeyAlgorithm(home, name string) (algorithm, privateKeyPath, publicK
 	return algorithm, privateKeyPath, publicKeyPath, nil
 }
 
-// generateKeyPair dispatches to the key generator for the requested algorithm. An empty algorithm
-// string is treated as "ed25519".
 func generateKeyPair(algorithm string) (crypto.PublicKey, crypto.PrivateKey, error) {
 	switch algorithm {
 	case "", "ed25519":
